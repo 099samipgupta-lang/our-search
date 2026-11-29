@@ -312,7 +312,12 @@ def handle_test_connection(handler):
         handler.send_json(401, {"error": str(error)})
     except ValueError as error:
         handler.send_json(400, {"error": str(error)})
-    except Exception:
+    except Exception as error:
+        print(
+            "Creator AI test failed at "
+            + stage + ": " + type(error).__name__,
+            flush=True,
+        )
         handler.send_json(
             502, {"error": "connection_test_failed"}
         )
