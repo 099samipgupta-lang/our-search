@@ -229,7 +229,7 @@ def _supabase_request(path, payload):
             return response.read(1000000)
     except HTTPError as error:
         error.read(1024)
-        raise RuntimeError("database_operation_failed")
+        raise RuntimeError("database_http_" + str(error.code))
     except URLError:
         raise RuntimeError("database_unavailable")
 
@@ -315,7 +315,7 @@ def handle_test_connection(handler):
     except Exception as error:
         print(
             "Creator AI test failed at "
-            + stage + ": " + type(error).__name__,
+            + stage + ": " + (str(error) if isinstance(error, RuntimeError) else type(error).__name__),
             flush=True,
         )
         handler.send_json(
