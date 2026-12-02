@@ -230,8 +230,10 @@ def _supabase_request(path, payload):
     except HTTPError as error:
         error.read(1024)
         raise RuntimeError("database_http_" + str(error.code))
-    except URLError:
-        raise RuntimeError("database_unavailable")
+    except URLError as error:
+        reason = getattr(error, "reason", None)
+        reason_type = type(reason).__name__ if reason is not None else "Unknown"
+        raise RuntimeError("database_network_" + reason_type)
 
 
 def handle_test_connection(handler):
