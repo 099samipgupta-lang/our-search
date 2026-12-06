@@ -154,7 +154,8 @@ function setTab(tab){
 }
 function renderAI(){
  const q=$('search').value.trim().toLowerCase();
- const chats=readChats(), groups=[], seen=new Set();
+ const currentType=params.get('type')==='creator'?'creator':'local';
+ const chats=readChats().filter(c=>(c.aiType||'local')===currentType), groups=[], seen=new Set();
  chats.forEach(c=>{
   const id=c.aiId||c.id;
   if(!seen.has(id)){seen.add(id);groups.push({id,name:c.name||'AI chat'});}
@@ -165,7 +166,14 @@ function renderAI(){
  $('aiList').querySelectorAll('[data-ai]').forEach(b=>b.addEventListener('click',()=>openAI(b.dataset.ai)));
 }
 function renderHistory(){
- const chats=readChats();
+ const currentType=params.get('type')==='creator'?'creator':'local';
+ const selectedAiId=params.get('ai')||'';
+ const chats=readChats().filter(c=>{
+  const chatType=c.aiType||'local';
+  if(chatType!==currentType)return false;
+  if(String(c.aiId||c.id)===selectedAiId)return true;
+  return currentType==='local'&&selectedAiId==='local-qwen-0.6b'&&c.name==='My Qwen AI';
+ });
  $('historyList').innerHTML=chats.map(c=>{
   const last=c.messages&&c.messages.length?c.messages[c.messages.length-1].text:c.lastMessage||'Continue conversation';
   return `<button class="history-item" data-history="${safe(c.id)}"><strong>${safe(c.name||'AI chat')}</strong><span>${safe(last)}</span></button>`;
@@ -237,7 +245,9 @@ function openPerson(id){
 function showConversation(items,intro){
  $('messages').innerHTML=`<div class="bubble">${safe(intro)}</div>`+(items||[]).map(m=>`<div class="bubble">${safe(m.text)}</div>`).join('');
  $('conversation').classList.remove('hidden');
- $('messageInput').placeholder=activeChat?.type==='ai'?'Message your local Qwen AI':'Message this person (messaging not connected)';
+ $('messageInput').placeholder=activeChat?.type==='ai'
+  ?(activeChat.aiType==='creator'?'Message '+activeChat.name:'Message your local Qwen AI')
+  :'Message this person (messaging not connected)';
  $('messageInput').focus();
  $('messages').scrollTop=$('messages').scrollHeight;
 }
@@ -268,7 +278,7 @@ $('composer').addEventListener('submit',async e=>{
  const send=$('composer').querySelector('button');
  send.disabled=true;
  const waiting=document.createElement('div');
- waiting.className='bubble';waiting.textContent='Qwen is thinking…';
+ waiting.className='bubble';waiting.textContent=activeChat.aiType==='creator'?'Creator AI is thinking…':'Qwen is thinking…';
  $('messages').appendChild(waiting);
  try{
   const isCreatorAI=activeChat.aiType==='creator';
@@ -299,7 +309,7 @@ $('composer').addEventListener('submit',async e=>{
   });
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'AI server returned HTTP '+response.status);
-  const answer=(data.response||'')
+  const answer=(data.response||data.choices?.[0]?.message?.content||'')
    .replace(/<think>[\s\S]*?<\/think>/gi,'')
    .trim();
   if(!answer)throw new Error('The AI server returned no reply.');
@@ -308,7 +318,7 @@ $('composer').addEventListener('submit',async e=>{
   $('messages').innerHTML+=`<div class="bubble">${safe(answer)}</div>`;
   writeChats(chats);
  }catch(err){
-  waiting.textContent='Could not reach local Qwen: '+err.message+'. Keep the Qwen server running on this phone and allow the browser to connect to localhost.';
+  waiting.textContent=(activeChat.aiType==='creator'?'Could not reach creator AI: ':'Could not reach local Qwen: ')+err.message+(activeChat.aiType==='creator'?'':'. Keep the Qwen server running on this phone and allow the browser to connect to localhost.');
   writeChats(chats);
  }finally{
   send.disabled=false;
