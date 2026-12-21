@@ -594,6 +594,50 @@ def handle_creator_ai_chat(handler):
         })
 
 
+def handle_list_my_creator_ais(handler):
+    """Return only the authenticated creator's published AI cards."""
+    try:
+        user_id = _authenticate(
+            handler.headers.get("Authorization", "")
+        )
+        rows = _creator_db_get(
+            "ai_submissions",
+            {
+                "select": "id,name,description,category,api_provider,created_at",
+                "creator_id": "eq." + user_id,
+                "status": "eq.published",
+                "submission_type": "eq.api_connection",
+                "order": "created_at.desc",
+                "limit": "100",
+            },
+        )
+
+        public_ais = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            public_ais.append({
+                "id": str(row.get("id", "")),
+                "name": str(row.get("name", "")),
+                "description": str(row.get("description", "")),
+                "category": str(row.get("category", "")),
+                "provider": str(row.get("api_provider", "")),
+            })
+
+        handler.send_json(200, {"ok": True, "ais": public_ais})
+
+    except PermissionError:
+        handler.send_json(401, {
+            "ok": False,
+            "error": "sign_in_required",
+        })
+    except Exception:
+        handler.send_json(502, {
+            "ok": False,
+            "error": "Could not load your AI cards.",
+        })
+
+
 def handle_list_published_creator_ais(handler):
     """Return safe public details for published creator AIs."""
     try:
