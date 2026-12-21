@@ -367,6 +367,12 @@ async function loadProfileAIs(user) {
 
   grid.replaceChildren();
 
+  const diagnostic = document.createElement("p");
+  diagnostic.id = "aiLoaderDiagnostic";
+  diagnostic.textContent = "DIAGNOSTIC: AI loader started successfully.";
+  diagnostic.style.cssText = "grid-column:1/-1;padding:12px;color:#16a34a;font-size:13px;";
+  grid.appendChild(diagnostic);
+
   function addCard(name, description, category, provider, href) {
     const card = document.createElement("article");
     card.className = "profile-ai-card";
