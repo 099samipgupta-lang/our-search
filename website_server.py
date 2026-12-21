@@ -103,6 +103,19 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
 
     protocol_version = "HTTP/1.0"
 
+    def end_headers(self):
+        request_path = urlparse(self.path).path.lower()
+
+        if request_path == "/" or request_path.endswith(".html"):
+            has_cache_control = any(
+                header.lower().startswith(b"cache-control:")
+                for header in self._headers_buffer
+            )
+            if not has_cache_control:
+                self.send_header("Cache-Control", "no-store")
+
+        super().end_headers()
+
     def __init__(
         self,
         *args,
