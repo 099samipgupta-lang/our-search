@@ -367,15 +367,16 @@ async function loadProfileAIs(user) {
 
   grid.replaceChildren();
 
-  const diagnostic = document.createElement("p");
-  diagnostic.id = "aiLoaderDiagnostic";
-  diagnostic.textContent = "DIAGNOSTIC: AI loader started successfully.";
-  diagnostic.style.cssText = "grid-column:1/-1;padding:12px;color:#16a34a;font-size:13px;";
-  grid.appendChild(diagnostic);
+  function addCard(id, name, description, category, provider, href) {
+    const safeId = String(id);
+    const alreadyExists = Array.from(grid.children).some(
+      existingCard => existingCard.dataset.aiId === safeId
+    );
+    if (alreadyExists) return;
 
-  function addCard(name, description, category, provider, href) {
     const card = document.createElement("article");
     card.className = "profile-ai-card";
+    card.dataset.aiId = safeId;
 
     const icon = document.createElement("div");
     icon.className = "profile-ai-icon";
@@ -403,6 +404,7 @@ async function loadProfileAIs(user) {
 
   // My Qwen AI is a built-in AI, not a creator marketplace submission.
   addCard(
+    "local-qwen-0.6b",
     "My Qwen AI",
     "Your on-device AI assistant powered by Qwen 3 0.6B.",
     "On-device AI",
@@ -435,6 +437,7 @@ async function loadProfileAIs(user) {
     result.ais.forEach(ai => {
       if (!ai || !ai.id || !ai.name) return;
       addCard(
+        String(ai.id),
         String(ai.name),
         String(ai.description || ""),
         String(ai.category || "AI Assistant"),
