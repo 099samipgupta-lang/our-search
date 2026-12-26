@@ -52,7 +52,40 @@
 
     .feed-brand span { color: var(--feed-blue); }
 
-    .feed-header-actions { display: flex; gap: 9px; }
+    .feed-header-actions { display: flex; gap: 9px; position: relative; }
+
+    .home-menu {
+      position: absolute;
+      top: 49px;
+      right: 0;
+      width: 210px;
+      padding: 7px;
+      background: #111725;
+      border: 1px solid var(--feed-border);
+      border-radius: 13px;
+      box-shadow: 0 12px 35px #0008;
+      z-index: 1000;
+    }
+
+    .home-menu[hidden] { display: none; }
+
+    .home-menu button {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 13px 12px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: white;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .home-menu button:hover { background: #263248; }
+    .home-menu-icon { width: 20px; text-align: center; }
 
     .round-action {
       width: 40px;
@@ -835,6 +868,17 @@
     </div>
   </header>
 
+  <div class="home-menu" id="homeMenu" hidden>
+    <button type="button" id="profileSettingsOption">
+      <span class="home-menu-icon">👤</span>
+      <span>Profile settings</span>
+    </button>
+    <button type="button" id="settingsOption">
+      <span class="home-menu-icon">⚙</span>
+      <span>Settings</span>
+    </button>
+  </div>
+
   <main class="feed-container">
     <section class="feed-intro">
       <div class="eyebrow">Your AI discovery feed</div>
@@ -1292,6 +1336,32 @@
       });
 
 
+
+      const homeMenuButton = document.getElementById('homeMenuButton');
+      const homeMenu = document.getElementById('homeMenu');
+
+      if (homeMenuButton && homeMenu) {
+        homeMenuButton.addEventListener('click', () => {
+          const willOpen = homeMenu.hidden;
+          homeMenu.hidden = !willOpen;
+          homeMenuButton.setAttribute('aria-expanded', String(willOpen));
+        });
+
+        document.addEventListener('click', event => {
+          if (!homeMenu.contains(event.target) &&
+              !homeMenuButton.contains(event.target)) {
+            homeMenu.hidden = true;
+            homeMenuButton.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape') {
+            homeMenu.hidden = true;
+            homeMenuButton.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
 
       updateFeed();
     })();
