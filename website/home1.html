@@ -829,10 +829,6 @@
 <body>
   <header class="feed-header">
     <div class="feed-brand">OUR <span>SEARCH</span></div>
-    <div class="feed-header-actions">
-      <button class="round-action" id="topSearch" aria-label="Search AI">⌕</button>
-      <button class="round-action" id="savedToggle" aria-label="Show saved AI">♡</button>
-    </div>
   </header>
 
   <main class="feed-container">
@@ -1007,27 +1003,12 @@
       let cards = [...document.querySelectorAll('.ai-card')];
       const feed = document.getElementById('aiFeed');
       const empty = document.getElementById('emptyState');
-      const savedToggle = document.getElementById('savedToggle');
-      let savedOnly = false;
-
       function updateFeed() {
-        let visibleCount = 0;
         cards.forEach(card => {
-          const show = !savedOnly || card.dataset.saved === 'true';
-          card.hidden = !show;
-          if (show) visibleCount++;
+          card.hidden = false;
         });
-        if (feed) cards.filter(card => !card.hidden).forEach(card => feed.appendChild(card));
-        if (empty) empty.style.display = visibleCount ? 'none' : 'block';
-      }
-
-      if (savedToggle) {
-        savedToggle.addEventListener('click', event => {
-          savedOnly = !savedOnly;
-          event.currentTarget.textContent = savedOnly ? '♥' : '♡';
-          event.currentTarget.setAttribute('aria-label', savedOnly ? 'Show all AI' : 'Show saved AI');
-          updateFeed();
-        });
+        if (feed) cards.forEach(card => feed.appendChild(card));
+        if (empty) empty.style.display = cards.length ? 'none' : 'block';
       }
 
       document.querySelectorAll('.save-button').forEach(button => {
