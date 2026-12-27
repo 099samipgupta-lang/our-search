@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>Personalization — OUR SEARCH</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#080b14;
+  --panel:#111725;
+  --line:#273247;
+  --text:#f4f7ff;
+  --muted:#9aa8c0;
+  --cyan:#66e7ff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;
+  background:radial-gradient(ellipse at top,#14243b 0%,var(--bg) 55%);
+  color:var(--text);
+  font:16px system-ui,-apple-system,sans-serif;
+}
+header{
+  height:66px;padding:0 5%;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.brand{color:var(--cyan);font-weight:850;letter-spacing:1.5px;text-decoration:none}
+.back{color:var(--muted);text-decoration:none;font-size:14px}
+main{width:min(680px,92%);margin:35px auto 70px}
+h1{font-size:29px;margin:0 0 8px}
+.subtitle{color:var(--muted);margin:0 0 27px;line-height:1.5}
+.section-title{
+  font-size:13px;color:var(--muted);font-weight:750;
+  letter-spacing:1.2px;text-transform:uppercase;margin:25px 5px 10px;
+}
+.group{
+  background:rgba(17,23,37,.94);
+  border:1px solid var(--line);border-radius:15px;overflow:hidden;
+}
+.setting-row{
+  min-height:76px;padding:14px 17px;
+  display:flex;align-items:center;gap:14px;
+  border-bottom:1px solid var(--line);
+}
+.setting-row:last-child{border-bottom:0}
+.setting-icon{width:25px;flex-shrink:0;color:var(--muted)}
+.setting-icon svg{
+  width:23px;height:23px;display:block;fill:none;
+  stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.setting-info{flex:1;min-width:0}
+.setting-name{font-size:15px;font-weight:550}
+.setting-description{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+select{
+  max-width:145px;padding:9px 28px 9px 11px;
+  border:1px solid var(--line);border-radius:9px;
+  background:#080e1a;color:var(--text);
+  font:inherit;font-size:13px;
+}
+textarea{
+  width:100%;min-height:125px;resize:vertical;
+  padding:14px;margin-top:12px;
+  border:1px solid var(--line);border-radius:12px;
+  background:#080e1a;color:var(--text);
+  font:14px/1.5 system-ui,sans-serif;outline:none;
+}
+textarea:focus,select:focus{border-color:var(--cyan)}
+textarea::placeholder{color:var(--muted)}
+.custom-row{display:block;padding:18px}
+.custom-row .setting-name{font-size:15px}
+.custom-row .setting-description{font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:35px}
+@media(max-width:520px){
+  main{margin:25px auto 55px}
+  h1{font-size:26px}
+  .setting-row{padding:13px}
+  select{max-width:125px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/home1.html">OUR SEARCH</a>
+  <a class="back" href="/profile-settings.html">← Settings</a>
+</header>
+
+<main>
+  <h1>Personalization</h1>
+  <p class="subtitle">Customize how OUR SEARCH responds to you.</p>
+
+  <div class="section-title">Response style</div>
+  <div class="group">
+    <div class="setting-row">
+      <span class="setting-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="19" r="2"/></svg></span>
+      <div class="setting-info"><div class="setting-name">Base style and tone</div></div>
+      <select aria-label="Base style and tone">
+        <option selected>Default</option>
+        <option>Professional</option>
+        <option>Friendly</option>
+        <option>Candid</option>
+        <option>Quirky</option>
+        <option>Efficient</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <span class="setting-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14c2.2 3 5.8 3 8 0M8.5 9h.01M15.5 9h.01"/></svg></span>
+      <div class="setting-info"><div class="setting-name">Warmth</div></div>
+      <select aria-label="Warmth">
+        <option selected>Default</option><option>More</option><option>Less</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <span class="setting-icon"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/><circle cx="12" cy="12" r="4"/></svg></span>
+      <div class="setting-info"><div class="setting-name">Enthusiasm</div></div>
+      <select aria-label="Enthusiasm">
+        <option selected>Default</option><option>More</option><option>Less</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <span class="setting-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h10M4 19h16"/></svg></span>
+      <div class="setting-info"><div class="setting-name">Headers and lists</div></div>
+      <select aria-label="Headers and lists">
+        <option selected>Default</option><option>More</option><option>Less</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <span class="setting-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2m-8-5h.01M16 9h.01"/></svg></span>
+      <div class="setting-info"><div class="setting-name">Emoji</div></div>
+      <select aria-label="Emoji">
+        <option selected>Default</option><option>More</option><option>Less</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="section-title">Custom instructions</div>
+  <div class="group custom-row">
+    <div class="setting-name">Custom instructions</div>
+    <div class="setting-description">Share anything else you'd like OUR SEARCH to consider in its response.</div>
+    <textarea id="customInstructions" placeholder="Share anything else you'd like OUR SEARCH to consider in its response."></textarea>
+  </div>
+
+  <footer>OUR SEARCH · Personalization</footer>
+</main>
+</body>
+</html>
