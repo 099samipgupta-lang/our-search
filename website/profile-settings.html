@@ -123,6 +123,20 @@ h1{font-size:30px;margin:0 0 7px}
   stroke-linecap:round;
   stroke-linejoin:round;
 }
+
+.setting-meta{
+  color:var(--muted);
+  font-size:14px;
+  margin-left:auto;
+  white-space:nowrap;
+}
+.upgrade-label{color:#7c9cff}
+.accent-value{display:flex;align-items:center;gap:9px}
+.accent-dot{width:12px;height:12px;border-radius:50%;background:#4778ed;display:inline-block}
+.settings-extra-group{margin-top:28px}
+.logout-group{margin-top:28px;margin-bottom:25px;border-radius:40px}
+.logout-row{color:#e07878}
+.logout-row .setting-icon{color:#e07878}
 .setting-icon{
   width:25px;
   text-align:center;
@@ -184,9 +198,123 @@ footer{
       <span class="setting-name">AI integrations</span>
       <span class="chevron">›</span>
     </a>
-    <a class="setting-row" href="#" data-setting="account">
+</div>
+
+
+  <div class="section-title">Account</div>
+  <div class="group">
+    <a class="setting-row" href="#" data-setting="workspace">
       <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg></span>
-      <span class="setting-name">Account</span>
+      <span class="setting-name">Workspace</span>
+      <span class="setting-meta">Personal</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="upgrade">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z"/></svg></span>
+      <span class="setting-name">Upgrade plan</span>
+      <span class="setting-meta upgrade-label"> </span>
+    </a>
+    <a class="setting-row" href="#" data-setting="usage">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-7h4v7z"/></svg></span>
+      <span class="setting-name">Usage and limits</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="trusted">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.5 3.5m5.8 5.8l3.5 3.5m0-12.8l-3.5 3.5m-5.8 5.8l-3.5 3.5"/></svg></span>
+      <span class="setting-name">Trusted contact</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="parental">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16c.8-2 6.2-2 7 0"/></svg></span>
+      <span class="setting-name">Parental controls</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="email">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg></span>
+      <span class="setting-name">Email</span>
+      <span class="setting-meta" id="settingsEmail"></span>
+    </a>
+  </div>
+
+  <div class="group settings-extra-group">
+    <a class="setting-row" href="#" data-setting="appearance">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></span>
+      <span class="setting-name">Appearance</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="accent">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 3.5-.8L20 6.7 17.3 4 3.8 17.5 3 21z"/><path d="m14.5 6.5 3 3"/></svg></span>
+      <span class="setting-name">Accent color</span>
+      <span class="setting-meta accent-value"><span class="accent-dot"></span> Blue</span><span class="chevron">⌄</span>
+    </a>
+  </div>
+
+  <div class="group settings-extra-group">
+    <a class="setting-row" href="#" data-setting="general">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.6-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.8z"/></svg></span>
+      <span class="setting-name">General</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="notifications">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>
+      <span class="setting-name">Notifications</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="voice">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m5-8v12m6-15v18m5-12v6"/></svg></span>
+      <span class="setting-name">Voice</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="safety">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></span>
+      <span class="setting-name">Safety & wellbeing</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="security">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16c.8-2 6.2-2 7 0"/></svg></span>
+      <span class="setting-name">Security and login</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="remote">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M2 19h20M8 16l-1 3m9-3 1 3M5 22h.01M9 22h.01M13 22h.01M17 22h.01M21 22h.01"/></svg></span>
+      <span class="setting-name">Remote control</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="storage">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-13 5h4"/></svg></span>
+      <span class="setting-name">Storage</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="privacy">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></span>
+      <span class="setting-name">Privacy center</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="history">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3m8-17v5M4 12c0 1.7 3.6 3 8 3m0 4a3 3 0 1 0 6 0m-3-3v3l2 1"/></svg></span>
+      <span class="setting-name">History and data</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="ads">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v-1a2 2 0 0 1 2-2h3l11-4v16L8 16H5a2 2 0 0 1-2-2v-1"/><path d="m8 16 2 5h4l-3-6"/></svg></span>
+      <span class="setting-name">Ads controls</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="bug">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 0 0-4 4v6a4 4 0 0 0 8 0v-6a4 4 0 0 0-4-4z"/><path d="M9 8 7 5m8 3 2-3M8 12H4m16 0h-4M8 17H4m16 0h-4M12 4V2"/></svg></span>
+      <span class="setting-name">Report bug</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="about">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span>
+      <span class="setting-name">About</span>
+      <span class="chevron">›</span>
+    </a>
+  </div>
+
+  <div class="group logout-group">
+    <a class="setting-row logout-row" href="#" data-setting="logout">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span>
+      <span class="setting-name">Log out</span>
       <span class="chevron">›</span>
     </a>
   </div>
@@ -239,6 +367,7 @@ async function loadAccount() {
       name || profile?.username || 'OUR SEARCH user';
 
     document.getElementById('accountEmail').textContent = user.email || '';
+    document.getElementById('settingsEmail').textContent = user.email || '';
 
     const avatar = document.getElementById('accountAvatar');
     const fallback = document.getElementById('avatarFallback');
