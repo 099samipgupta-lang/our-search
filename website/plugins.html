@@ -189,6 +189,15 @@ h1{font-size:27px;margin:0 0 9px}
       <button class="app-action" data-app="github">Connect</button>
     </article>
 
+    <section id="githubRepositories" hidden>
+      <div class="app-name">GitHub repositories</div>
+      <p class="app-description">View your public repositories connected to OUR SEARCH.</p>
+      <button class="app-action" id="loadGitHubRepositories" type="button">
+        View repositories
+      </button>
+      <div id="githubRepositoryList"></div>
+    </section>
+
     <article class="app" data-name="google calendar schedule events">
       <div class="app-icon">31</div>
       <div class="app-info">
@@ -291,6 +300,11 @@ function setGitHubConnection(connection) {
     ? 'Connected as @' + connection.provider_username
     : 'Connect repositories and development workflows.';
 
+  const repositoryViewer = document.getElementById('githubRepositories');
+  if (repositoryViewer) {
+    repositoryViewer.hidden = !githubConnected;
+  }
+
   renderApps();
 }
 
@@ -383,6 +397,90 @@ async function disconnectGitHub(button) {
     button.disabled = false;
   }
 }
+
+
+async function loadGitHubRepositories(button) {
+  const list = document.getElementById('githubRepositoryList');
+
+  try {
+    button.disabled = true;
+    button.textContent = 'Loading repositories...';
+    list.textContent = 'Fetching your public repositories...';
+
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/github/repositories', {
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Could not load repositories.');
+    }
+
+    list.replaceChildren();
+
+    if (!Array.isArray(result.repositories) || result.repositories.length === 0) {
+      list.textContent = 'No public repositories found for this account.';
+      return;
+    }
+
+    for (const repo of result.repositories) {
+      const card = document.createElement('article');
+      card.className = 'github-repo';
+
+      const heading = document.createElement('h3');
+      heading.textContent = repo.name || 'Untitled repository';
+
+      const description = document.createElement('p');
+      description.textContent = repo.description || 'No description provided.';
+
+      const details = document.createElement('p');
+      details.textContent =
+        (repo.language || 'Language not specified') +
+        ' · ★ ' + (repo.stargazers_count ?? 0);
+
+      card.append(heading, description, details);
+
+      if (typeof repo.html_url === 'string') {
+        try {
+          const url = new URL(repo.html_url);
+
+          if (url.protocol === 'https:' && url.hostname === 'github.com') {
+            const link = document.createElement('a');
+            link.href = url.href;
+            link.textContent = 'Open on GitHub';
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            card.append(link);
+          }
+        } catch (_) {
+          // Ignore invalid repository URLs.
+        }
+      }
+
+      list.append(card);
+    }
+
+    button.textContent = 'Refresh repositories';
+    showStatus('Loaded ' + result.repositories.length + ' public repositories.');
+  } catch (error) {
+    list.textContent = error.message;
+    button.textContent = 'Try again';
+    showStatus(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+const repositoryButton = document.getElementById('loadGitHubRepositories');
+
+repositoryButton.addEventListener('click', () => {
+  loadGitHubRepositories(repositoryButton);
+});
 
 discoverTab.addEventListener('click', () => {
   currentTab = 'discover';

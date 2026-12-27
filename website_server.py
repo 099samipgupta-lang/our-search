@@ -320,6 +320,11 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
                 handle_status(self)
                 return
 
+            if path == "/api/plugins/github/repositories":
+                from github_plugin_api import handle_list_repositories
+                handle_list_repositories(self)
+                return
+
             if path == "/api/creator-ai/mine":
                 from creator_ai_api import handle_list_my_creator_ais
                 handle_list_my_creator_ais(self)

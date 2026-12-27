@@ -331,3 +331,119 @@ def handle_disconnect(handler):
         handler.send_json(401, {"error": "sign_in_required"})
     except Exception:
         handler.send_json(500, {"error": "plugin_disconnect_failed"})
+
+
+def _decrypt_token(encrypted_value):
+    raw = base64.urlsafe_b64decode(encrypted_value)
+    if len(raw) < 29:
+        raise ValueError("invalid_encrypted_token")
+
+    nonce = raw[:12]
+    ciphertext = raw[12:]
+
+    return AESGCM(_encryption_key()).decrypt(
+        nonce, ciphertext, AAD
+    ).decode("utf-8")
+
+
+def _github_api_get(url, access_token):
+    request = Request(
+        url,
+        headers={
+            "Authorization": "Bearer " + access_token,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "OUR-SEARCH",
+        },
+    )
+
+    try:
+        with urlopen(request, timeout=20) as response:
+            return json.loads(
+                response.read(500000).decode("utf-8")
+            )
+    except HTTPError as error:
+        if error.code == 401:
+            raise RuntimeError("github_authorization_expired")
+        if error.code == 403:
+            raise RuntimeError("github_rate_limit_or_permission_error")
+        raise RuntimeError("github_api_request_failed")
+    except (URLError, ValueError):
+        raise RuntimeError("github_api_unavailable")
+
+
+def handle_list_repositories(handler):
+    try:
+        user_id = _authenticate(handler)
+
+        connections = _database_request(
+            "GET",
+            "plugin_connections",
+            params={
+                "user_id": "eq." + user_id,
+                "provider": "eq.github",
+                "select": "provider_username,encrypted_access_token",
+                "limit": "1",
+            },
+        )
+
+        if not connections:
+            handler.send_json(404, {
+                "error": "github_not_connected"
+            })
+            return
+
+        connection = connections[0]
+        username = connection.get("provider_username", "")
+        encrypted_token = connection.get("encrypted_access_token", "")
+
+        if not username or not encrypted_token:
+            raise RuntimeError("github_connection_invalid")
+
+        access_token = _decrypt_token(encrypted_token)
+
+        # Public repositories owned by this GitHub account only.
+        from urllib.parse import quote
+
+        url = (
+            "https://api.github.com/users/"
+            + quote(username, safe="")
+            + "/repos?type=owner&sort=updated&per_page=50"
+        )
+
+        repositories = _github_api_get(url, access_token)
+
+        if not isinstance(repositories, list):
+            raise RuntimeError("github_invalid_repository_response")
+
+        safe_repositories = []
+
+        for repo in repositories[:50]:
+            safe_repositories.append({
+                "id": repo.get("id"),
+                "name": repo.get("name"),
+                "full_name": repo.get("full_name"),
+                "description": repo.get("description"),
+                "html_url": repo.get("html_url"),
+                "language": repo.get("language"),
+                "default_branch": repo.get("default_branch"),
+                "updated_at": repo.get("updated_at"),
+                "stargazers_count": repo.get("stargazers_count"),
+                "forks_count": repo.get("forks_count"),
+                "visibility": "public",
+            })
+
+        handler.send_json(200, {
+            "provider": "github",
+            "username": username,
+            "visibility": "public",
+            "count": len(safe_repositories),
+            "repositories": safe_repositories,
+        })
+
+    except PermissionError:
+        handler.send_json(401, {"error": "sign_in_required"})
+    except Exception:
+        handler.send_json(500, {
+            "error": "github_repository_discovery_failed"
+        })
