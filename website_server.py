@@ -325,6 +325,11 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
                 handle_list_repositories(self)
                 return
 
+            if path == "/api/plugins/github/repository-details":
+                from github_plugin_api import handle_repository_details
+                handle_repository_details(self)
+                return
+
             if path == "/api/creator-ai/mine":
                 from creator_ai_api import handle_list_my_creator_ais
                 handle_list_my_creator_ais(self)

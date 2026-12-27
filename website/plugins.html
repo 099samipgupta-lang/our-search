@@ -196,6 +196,10 @@ h1{font-size:27px;margin:0 0 9px}
         View repositories
       </button>
       <div id="githubRepositoryList"></div>
+      <section id="githubRepositoryDetails" hidden>
+        <button type="button" id="closeRepositoryDetails">← Back to repositories</button>
+        <div id="githubRepositoryDetailsContent"></div>
+      </section>
     </section>
 
     <article class="app" data-name="google calendar schedule events">
@@ -399,6 +403,99 @@ async function disconnectGitHub(button) {
 }
 
 
+
+async function openGitHubRepositoryDetails(repoName) {
+  const viewer = document.getElementById('githubRepositoryDetails');
+  const content = document.getElementById('githubRepositoryDetailsContent');
+  const list = document.getElementById('githubRepositoryList');
+
+  viewer.hidden = false;
+  list.hidden = true;
+  content.textContent = 'Loading repository details...';
+
+  try {
+    const session = await getSession();
+
+    const response = await fetch(
+      '/api/plugins/github/repository-details?name=' + encodeURIComponent(repoName),
+      {
+        headers: {
+          Authorization: 'Bearer ' + session.access_token
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.repository) {
+      throw new Error(result.error || 'Could not load repository details.');
+    }
+
+    const repo = result.repository;
+    content.replaceChildren();
+
+    const heading = document.createElement('h2');
+    heading.textContent = repo.full_name || repo.name;
+
+    const description = document.createElement('p');
+    description.textContent = repo.description || 'No description provided.';
+
+    const fields = [
+      ['Owner', repo.full_name?.split('/')[0] || 'Unknown'],
+      ['Visibility', repo.visibility || 'Unknown'],
+      ['Language', repo.language || 'Not specified'],
+      ['Default branch', repo.default_branch || 'Not specified'],
+      ['Stars', repo.stargazers_count ?? 0],
+      ['Watchers', repo.watchers_count ?? 0],
+      ['Forks', repo.forks_count ?? 0],
+      ['Open issues', repo.open_issues_count ?? 0],
+      ['License', repo.license || 'Not specified'],
+      ['Created', repo.created_at || 'Not available'],
+      ['Last updated', repo.updated_at || 'Not available'],
+      ['Last pushed', repo.pushed_at || 'Not available']
+    ];
+
+    content.append(heading, description);
+
+    for (const [label, value] of fields) {
+      const row = document.createElement('p');
+      const strong = document.createElement('strong');
+      strong.textContent = label + ': ';
+      row.append(strong, document.createTextNode(String(value)));
+      content.append(row);
+    }
+
+    if (Array.isArray(repo.topics) && repo.topics.length) {
+      const topics = document.createElement('p');
+      topics.textContent = 'Topics: ' + repo.topics.join(', ');
+      content.append(topics);
+    }
+
+    if (typeof repo.html_url === 'string') {
+      try {
+        const url = new URL(repo.html_url);
+        if (url.protocol === 'https:' && url.hostname === 'github.com') {
+          const link = document.createElement('a');
+          link.href = url.href;
+          link.textContent = 'Open on GitHub';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          content.append(link);
+        }
+      } catch (_) {}
+    }
+
+  } catch (error) {
+    content.textContent = error.message;
+    showStatus(error.message, true);
+  }
+}
+
+document.getElementById('closeRepositoryDetails').addEventListener('click', () => {
+  document.getElementById('githubRepositoryDetails').hidden = true;
+  document.getElementById('githubRepositoryList').hidden = false;
+});
+
 async function loadGitHubRepositories(button) {
   const list = document.getElementById('githubRepositoryList');
 
@@ -444,6 +541,15 @@ async function loadGitHubRepositories(button) {
         ' · ★ ' + (repo.stargazers_count ?? 0);
 
       card.append(heading, description, details);
+
+      const viewDetails = document.createElement('button');
+      viewDetails.type = 'button';
+      viewDetails.className = 'app-action';
+      viewDetails.textContent = 'View details';
+      viewDetails.addEventListener('click', () => {
+        openGitHubRepositoryDetails(repo.name);
+      });
+      card.append(viewDetails);
 
       if (typeof repo.html_url === 'string') {
         try {

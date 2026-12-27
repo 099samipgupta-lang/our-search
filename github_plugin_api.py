@@ -447,3 +447,98 @@ def handle_list_repositories(handler):
         handler.send_json(500, {
             "error": "github_repository_discovery_failed"
         })
+
+
+def handle_repository_details(handler):
+    try:
+        from urllib.parse import parse_qs, quote
+        import re
+
+        user_id = _authenticate(handler)
+
+        query = parse_qs(urlsplit(handler.path).query)
+        repo_name = query.get("name", [""])[0].strip()
+
+        if not repo_name or len(repo_name) > 100:
+            handler.send_json(400, {"error": "invalid_repository_name"})
+            return
+
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", repo_name):
+            handler.send_json(400, {"error": "invalid_repository_name"})
+            return
+
+        connections = _database_request(
+            "GET",
+            "plugin_connections",
+            params={
+                "user_id": "eq." + user_id,
+                "provider": "eq.github",
+                "select": "provider_username,encrypted_access_token",
+                "limit": "1",
+            },
+        )
+
+        if not connections:
+            handler.send_json(404, {"error": "github_not_connected"})
+            return
+
+        connection = connections[0]
+        username = connection.get("provider_username", "")
+        encrypted_token = connection.get("encrypted_access_token", "")
+
+        if not username or not encrypted_token:
+            raise RuntimeError("github_connection_invalid")
+
+        access_token = _decrypt_token(encrypted_token)
+
+        url = (
+            "https://api.github.com/repos/"
+            + quote(username, safe="")
+            + "/"
+            + quote(repo_name, safe="")
+        )
+
+        repo = _github_api_get(url, access_token)
+
+        if not isinstance(repo, dict):
+            raise RuntimeError("github_invalid_repository_response")
+
+        if (
+            repo.get("owner", {}).get("login", "").lower() != username.lower()
+            or repo.get("private") is not False
+            or repo.get("visibility") != "public"
+        ):
+            handler.send_json(403, {"error": "repository_not_available"})
+            return
+
+        safe_details = {
+            "id": repo.get("id"),
+            "name": repo.get("name"),
+            "full_name": repo.get("full_name"),
+            "description": repo.get("description"),
+            "html_url": repo.get("html_url"),
+            "language": repo.get("language"),
+            "default_branch": repo.get("default_branch"),
+            "visibility": "public",
+            "created_at": repo.get("created_at"),
+            "updated_at": repo.get("updated_at"),
+            "pushed_at": repo.get("pushed_at"),
+            "stargazers_count": repo.get("stargazers_count"),
+            "watchers_count": repo.get("watchers_count"),
+            "forks_count": repo.get("forks_count"),
+            "open_issues_count": repo.get("open_issues_count"),
+            "topics": repo.get("topics", []),
+            "license": (repo.get("license") or {}).get("name"),
+        }
+
+        handler.send_json(200, {
+            "provider": "github",
+            "repository": safe_details,
+        })
+
+    except PermissionError:
+        handler.send_json(401, {"error": "sign_in_required"})
+    except Exception:
+        handler.send_json(500, {
+            "error": "github_repository_details_failed"
+        })
