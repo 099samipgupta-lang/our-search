@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>Plugins — OUR SEARCH</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#080b14;
+  --panel:#111725;
+  --line:#273247;
+  --text:#f4f7ff;
+  --muted:#9aa8bd;
+  --accent:#4385ff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+}
+header{
+  height:66px;
+  padding:0 22px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--line);
+}
+.brand{font-size:17px;font-weight:750;letter-spacing:1px}
+.back{color:#b9c7dc;text-decoration:none;font-size:14px}
+main{
+  width:min(100% - 36px,850px);
+  margin:35px auto 70px;
+}
+h1{font-size:27px;margin:0 0 9px}
+.subtitle{color:var(--muted);font-size:14px;line-height:1.6}
+.tabs{
+  display:flex;
+  gap:25px;
+  border-bottom:1px solid var(--line);
+  margin-top:30px;
+}
+.tab{
+  background:none;
+  border:0;
+  color:var(--muted);
+  padding:13px 2px;
+  font-size:14px;
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+}
+.tab.active{
+  color:var(--text);
+  border-bottom-color:var(--accent);
+}
+.search{
+  width:100%;
+  margin:22px 0;
+  background:var(--panel);
+  border:1px solid var(--line);
+  color:var(--text);
+  border-radius:11px;
+  padding:14px 16px;
+  outline:none;
+  font-size:14px;
+}
+.search:focus{border-color:var(--accent)}
+.section-title{
+  font-size:14px;
+  font-weight:650;
+  margin:25px 0 13px;
+}
+.app-list{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:13px;
+}
+.app{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:16px;
+  min-width:0;
+}
+.app-icon{
+  width:45px;
+  height:45px;
+  flex-shrink:0;
+  border-radius:11px;
+  display:grid;
+  place-items:center;
+  background:#202b3d;
+  font-size:23px;
+  font-weight:bold;
+}
+.app-info{flex:1;min-width:0}
+.app-name{font-size:14px;font-weight:650}
+.app-description{
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.5;
+  margin-top:5px;
+}
+.app-action{
+  border:1px solid #34445e;
+  background:#1a2639;
+  color:#dce8ff;
+  border-radius:8px;
+  padding:8px 11px;
+  font-size:12px;
+  cursor:pointer;
+  flex-shrink:0;
+}
+.app-action.connected{
+  background:#162a24;
+  color:#8cdbb1;
+  border-color:#28543e;
+}
+.empty{
+  grid-column:1/-1;
+  color:var(--muted);
+  text-align:center;
+  padding:35px 10px;
+  font-size:14px;
+}
+.notice{
+  margin-top:25px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+}
+@media(max-width:600px){
+  .app-list{grid-template-columns:1fr}
+  main{margin-top:28px}
+  header{padding:0 17px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">OUR SEARCH</div>
+  <a class="back" href="/profile-settings.html">← Settings</a>
+</header>
+
+<main>
+  <h1>Plugins</h1>
+  <div class="subtitle">
+    Connect your favorite apps to extend what OUR SEARCH can do.
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="discoverTab">Discover</button>
+    <button class="tab" id="connectedTab">Connected</button>
+  </div>
+
+  <input
+    class="search"
+    id="appSearch"
+    type="search"
+    placeholder="Search apps..."
+    autocomplete="off"
+  >
+
+  <div class="section-title" id="sectionTitle">Available apps</div>
+  <div class="app-list" id="appList">
+
+    <article class="app" data-name="gmail google email">
+      <div class="app-icon">G</div>
+      <div class="app-info">
+        <div class="app-name">Gmail</div>
+        <div class="app-description">Connect your Google email account.</div>
+      </div>
+      <button class="app-action" data-app="gmail">Connect</button>
+    </article>
+
+    <article class="app" data-name="github development code repositories">
+      <div class="app-icon">⌘</div>
+      <div class="app-info">
+        <div class="app-name">GitHub</div>
+        <div class="app-description">Connect repositories and development workflows.</div>
+      </div>
+      <button class="app-action" data-app="github">Connect</button>
+    </article>
+
+    <article class="app" data-name="google calendar schedule events">
+      <div class="app-icon">31</div>
+      <div class="app-info">
+        <div class="app-name">Google Calendar</div>
+        <div class="app-description">Connect calendars and manage your schedule.</div>
+      </div>
+      <button class="app-action" data-app="calendar">Connect</button>
+    </article>
+
+  </div>
+
+  <div class="notice">
+    App connections will require secure authorization and your permission.
+    You control which services OUR SEARCH can access.
+  </div>
+</main>
+
+<script>
+const apps = document.querySelectorAll('.app');
+const discoverTab = document.getElementById('discoverTab');
+const connectedTab = document.getElementById('connectedTab');
+const appSearch = document.getElementById('appSearch');
+const appList = document.getElementById('appList');
+const sectionTitle = document.getElementById('sectionTitle');
+
+let currentTab = 'discover';
+
+function renderApps(){
+  const query = appSearch.value.trim().toLowerCase();
+  let visible = 0;
+
+  apps.forEach(app => {
+    const button = app.querySelector('.app-action');
+    const connected = button.dataset.connected === 'true';
+    const matchesSearch = app.dataset.name.includes(query);
+    const matchesTab = currentTab === 'discover' || connected;
+
+    const show = matchesSearch && matchesTab;
+    app.style.display = show ? 'flex' : 'none';
+    if(show) visible++;
+  });
+
+  sectionTitle.textContent =
+    currentTab === 'discover' ? 'Available apps' : 'Connected apps';
+
+  let empty = document.getElementById('emptyMessage');
+  if(!visible){
+    if(!empty){
+      empty = document.createElement('div');
+      empty.id = 'emptyMessage';
+      empty.className = 'empty';
+      appList.appendChild(empty);
+    }
+    empty.textContent = currentTab === 'connected'
+      ? 'You have no connected apps yet.'
+      : 'No apps found.';
+  }else if(empty){
+    empty.remove();
+  }
+}
+
+discoverTab.addEventListener('click',()=>{
+  currentTab='discover';
+  discoverTab.classList.add('active');
+  connectedTab.classList.remove('active');
+  renderApps();
+});
+
+connectedTab.addEventListener('click',()=>{
+  currentTab='connected';
+  connectedTab.classList.add('active');
+  discoverTab.classList.remove('active');
+  renderApps();
+});
+
+appSearch.addEventListener('input',renderApps);
+
+document.querySelectorAll('.app-action').forEach(button=>{
+  button.addEventListener('click',()=>{
+    alert('Secure app authorization is not available yet. This integration will be enabled when its connection is implemented.');
+  });
+});
+
+renderApps();
+</script>
+</body>
+</html>

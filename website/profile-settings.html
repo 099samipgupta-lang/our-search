@@ -398,6 +398,10 @@ document.querySelectorAll('[data-setting]').forEach(row => {
       window.location.href = '/memory.html';
       return;
     }
+    if (row.dataset.setting === 'integrations') {
+      window.location.href = '/plugins.html';
+      return;
+    }
     event.preventDefault();
   });
 });
