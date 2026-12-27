@@ -308,6 +308,7 @@ const sectionTitle = document.getElementById('sectionTitle');
 
 let currentTab = 'discover';
 let githubConnected = false;
+let gmailConnected = false;
 
 const status = document.createElement('div');
 status.id = 'pluginStatus';
@@ -385,6 +386,26 @@ function setGitHubConnection(connection) {
   renderApps();
 }
 
+function setGmailConnection(connection) {
+  gmailConnected = Boolean(connection);
+
+  const card = document.querySelector('[data-app="gmail"]');
+  if (!card) return;
+
+  const app = card.closest('.app');
+  const button = app.querySelector('.app-action');
+  const description = app.querySelector('.app-description');
+
+  button.dataset.connected = gmailConnected ? 'true' : 'false';
+  button.textContent = gmailConnected ? 'Disconnect' : 'Connect';
+
+  description.textContent = gmailConnected
+    ? 'Connected as ' + (connection.provider_username || 'Google account')
+    : 'Connect your Google email account.';
+
+  renderApps();
+}
+
 async function getSession() {
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
@@ -419,6 +440,29 @@ async function loadConnections() {
   }
 }
 
+async function loadGmailConnection() {
+  try {
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/gmail/status', {
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Could not load Gmail connection.');
+    }
+
+    setGmailConnection(result.connection);
+  } catch (error) {
+    setGmailConnection(null);
+    showStatus(error.message, true);
+  }
+}
+
 async function connectGitHub(button) {
   try {
     button.disabled = true;
@@ -442,6 +486,62 @@ async function connectGitHub(button) {
     window.location.assign(result.authorization_url);
   } catch (error) {
     showStatus(error.message, true);
+    button.disabled = false;
+  }
+}
+
+async function connectGmail(button) {
+  try {
+    button.disabled = true;
+    showStatus('Preparing secure Gmail authorization...');
+
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/gmail/connect', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.authorization_url) {
+      throw new Error(result.error || 'Could not start Gmail authorization.');
+    }
+
+    window.location.assign(result.authorization_url);
+  } catch (error) {
+    showStatus(error.message, true);
+    button.disabled = false;
+  }
+}
+
+async function disconnectGmail(button) {
+  try {
+    if (!confirm('Disconnect your Gmail account from OUR SEARCH?')) return;
+
+    button.disabled = true;
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/gmail/disconnect', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.disconnected) {
+      throw new Error(result.error || 'Could not disconnect Gmail.');
+    }
+
+    setGmailConnection(null);
+    showStatus('Gmail has been disconnected.');
+  } catch (error) {
+    showStatus(error.message, true);
+  } finally {
     button.disabled = false;
   }
 }
@@ -888,16 +988,22 @@ document.querySelectorAll('.app-action').forEach(button => {
       return;
     }
 
-    showStatus(
-      app === 'gmail'
-        ? 'Gmail integration is not available yet.'
-        : 'Google Calendar integration is not available yet.'
-    );
+    if (app === 'gmail') {
+      if (gmailConnected) {
+        disconnectGmail(button);
+      } else {
+        connectGmail(button);
+      }
+      return;
+    }
+
+    showStatus('Google Calendar integration is not available yet.');
   });
 });
 
 const params = new URLSearchParams(window.location.search);
 const githubResult = params.get('github');
+const gmailResult = params.get('gmail');
 
 if (githubResult === 'connected') {
   showStatus('GitHub authorization successful. Your account is connected.');
@@ -907,12 +1013,19 @@ if (githubResult === 'connected') {
   showStatus('GitHub authorization was cancelled.');
 }
 
-if (githubResult) {
+if (gmailResult === 'connected') {
+  showStatus('Gmail authorization successful. Your account is connected.');
+} else if (gmailResult === 'error') {
+  showStatus('Gmail authorization failed. Please check your Google OAuth configuration.', true);
+}
+
+if (githubResult || gmailResult) {
   window.history.replaceState({}, document.title, '/plugins.html');
 }
 
 renderApps();
 loadConnections();
+loadGmailConnection();
 </script>
 </body>
 </html>

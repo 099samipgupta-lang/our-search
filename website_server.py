@@ -310,6 +310,26 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
 
                 return
 
+            if path == "/api/plugins/gmail/callback":
+                from gmail_plugin_api import handle_callback
+                handle_callback(self, parsed)
+                return
+
+            if path == "/api/plugins/gmail/status":
+                from gmail_plugin_api import handle_status
+                handle_status(self)
+                return
+
+            if path == "/api/plugins/gmail/messages":
+                from gmail_plugin_api import handle_list_messages
+                handle_list_messages(self)
+                return
+
+            if path == "/api/plugins/gmail/message":
+                from gmail_plugin_api import handle_read_message
+                handle_read_message(self)
+                return
+
             if path == "/api/plugins/github/callback":
                 from github_plugin_api import handle_callback
                 handle_callback(self, parsed)
@@ -730,6 +750,16 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
         )
 
         path = parsed.path
+
+        if path == "/api/plugins/gmail/connect":
+            from gmail_plugin_api import handle_connect
+            handle_connect(self)
+            return
+
+        if path == "/api/plugins/gmail/disconnect":
+            from gmail_plugin_api import handle_disconnect
+            handle_disconnect(self)
+            return
 
         if path == "/api/plugins/github/connect":
             from github_plugin_api import handle_connect
