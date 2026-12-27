@@ -1363,6 +1363,14 @@
         });
       }
 
+      const profileSettingsOption = document.getElementById('profileSettingsOption');
+
+      if (profileSettingsOption) {
+        profileSettingsOption.addEventListener('click', () => {
+          window.location.href = '/profile-settings.html';
+        });
+      }
+
       updateFeed();
     })();
   </script>

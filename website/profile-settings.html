@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>Profile Settings — OUR SEARCH</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#080b14;
+  --panel:#111725;
+  --line:#273247;
+  --text:#f4f7ff;
+  --muted:#9aa8c0;
+  --cyan:#66e7ff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(ellipse at top,#14243b 0%,var(--bg) 55%);
+  color:var(--text);
+  font:16px system-ui,-apple-system,sans-serif;
+}
+header{
+  height:66px;
+  padding:0 5%;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.brand{
+  color:var(--cyan);
+  font-weight:850;
+  letter-spacing:1.5px;
+  text-decoration:none;
+}
+.back{
+  color:var(--muted);
+  text-decoration:none;
+  font-size:14px;
+}
+main{
+  width:min(680px,92%);
+  margin:35px auto 70px;
+}
+h1{font-size:30px;margin:0 0 7px}
+.subtitle{color:var(--muted);margin:0 0 25px;line-height:1.5}
+.account{
+  display:flex;
+  align-items:center;
+  gap:17px;
+  padding:20px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:17px;
+  text-decoration:none;
+  color:var(--text);
+  margin-bottom:30px;
+}
+.avatar{
+  width:62px;
+  height:62px;
+  border-radius:50%;
+  border:2px solid var(--cyan);
+  background:#202d42;
+  object-fit:cover;
+  display:grid;
+  place-items:center;
+  font-size:25px;
+  font-weight:750;
+  flex-shrink:0;
+}
+.account-info{min-width:0;flex:1}
+.account-name{font-size:18px;font-weight:750;overflow-wrap:anywhere}
+.account-email{font-size:13px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.chevron{color:var(--muted);font-size:23px}
+.section-title{
+  font-size:13px;
+  color:var(--muted);
+  font-weight:750;
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+  margin:25px 5px 10px;
+}
+.group{
+  background:rgba(17,23,37,.94);
+  border:1px solid var(--line);
+  border-radius:15px;
+  overflow:hidden;
+}
+.setting-row{
+  width:100%;
+  min-height:59px;
+  padding:13px 17px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  color:var(--text);
+  text-decoration:none;
+  border-bottom:1px solid var(--line);
+}
+.setting-row:last-child{border-bottom:0}
+.setting-icon{
+  width:25px;
+  text-align:center;
+  font-size:19px;
+}
+.setting-name{flex:1;font-size:15px}
+.setting-row .chevron{font-size:20px}
+.status{
+  margin:18px 3px;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.5;
+}
+footer{
+  text-align:center;
+  color:var(--muted);
+  font-size:12px;
+  margin-top:35px;
+}
+@media(max-width:520px){
+  main{margin:25px auto 55px}
+  h1{font-size:27px}
+  .account{padding:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/home1.html">OUR SEARCH</a>
+  <a class="back" href="/home1.html">← Back</a>
+</header>
+
+<main>
+  <h1>Profile Settings</h1>
+  <p class="subtitle">Manage your OUR SEARCH profile and personal account.</p>
+
+  <div class="account">
+    <img class="avatar" id="accountAvatar" alt="Profile picture" hidden>
+    <div class="avatar" id="avatarFallback">U</div>
+    <div class="account-info">
+      <div class="account-name" id="accountName">Loading profile…</div>
+      <div class="account-email" id="accountEmail"></div>
+    </div>
+    <span class="chevron">›</span>
+  </div>
+
+  <div class="section-title">Personal</div>
+  <div class="group">
+    <a class="setting-row" href="#" data-setting="profile">
+      <span class="setting-icon">👤</span>
+      <span class="setting-name">Profile information</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="personalization">
+      <span class="setting-icon">🎨</span>
+      <span class="setting-name">Personalization</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="memory">
+      <span class="setting-icon">🧠</span>
+      <span class="setting-name">Memory</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="integrations">
+      <span class="setting-icon">🧩</span>
+      <span class="setting-name">AI integrations</span>
+      <span class="chevron">›</span>
+    </a>
+    <a class="setting-row" href="#" data-setting="account">
+      <span class="setting-icon">⚙️</span>
+      <span class="setting-name">Account</span>
+      <span class="chevron">›</span>
+    </a>
+  </div>
+
+  <div class="status" id="pageStatus">Loading your account information…</div>
+
+  <footer>OUR SEARCH · Your account, your identity</footer>
+</main>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://rxhyxmfayalrjmicsomm.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI';
+
+const status = document.getElementById('pageStatus');
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function loadAccount() {
+  try {
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (error) throw error;
+
+    if (!session?.user) {
+      status.textContent = 'Please sign in to view your profile settings.';
+      document.getElementById('accountName').textContent = 'Not signed in';
+      document.getElementById('accountEmail').textContent = '';
+      return;
+    }
+
+    const user = session.user;
+    const metadata = user.user_metadata || {};
+    let name = metadata.full_name || metadata.name || '';
+    let avatarUrl = metadata.avatar_url || metadata.picture || '';
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('username, display_name, bio, avatar_url')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (profileError) throw profileError;
+
+    if (profile) {
+      name = profile.display_name || name;
+      avatarUrl = profile.avatar_url || avatarUrl;
+    }
+
+    document.getElementById('accountName').textContent =
+      name || profile?.username || 'OUR SEARCH user';
+
+    document.getElementById('accountEmail').textContent = user.email || '';
+
+    const avatar = document.getElementById('accountAvatar');
+    const fallback = document.getElementById('avatarFallback');
+
+    if (avatarUrl) {
+      avatar.src = avatarUrl;
+      avatar.hidden = false;
+      fallback.hidden = true;
+    } else {
+      fallback.textContent =
+        (name || user.email || 'U').charAt(0).toUpperCase();
+    }
+
+    status.textContent = 'Your account information is loaded.';
+  } catch (error) {
+    console.error('Profile settings loading error:', error);
+    status.textContent = 'Could not load your account information. Please refresh the page.';
+  }
+}
+
+document.querySelectorAll('[data-setting]').forEach(row => {
+  row.addEventListener('click', event => {
+    event.preventDefault();
+  });
+});
+
+loadAccount();
+</script>
+</body>
+</html>
