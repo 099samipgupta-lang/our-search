@@ -141,8 +141,61 @@ h1{font-size:27px;margin:0 0 9px}
   main{margin-top:28px}
   header{padding:0 17px}
 }
-</style>
-</head>
+
+.github-repository-file{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:12px;
+  margin:8px 0;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+#githubCodeReader{
+  margin-top:18px;
+  padding:16px;
+  background:#0c1220;
+  border:1px solid var(--line);
+  border-radius:13px;
+}
+#githubCodeReaderTitle{
+  font-size:19px;
+  overflow-wrap:anywhere;
+}
+#githubCodeReaderPath{
+  color:var(--muted);
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+#githubCodeReaderContent{
+  max-height:70vh;
+  overflow:auto;
+  padding:17px;
+  background:#070b13;
+  border:1px solid var(--line);
+  border-radius:10px;
+  font-size:13px;
+  line-height:1.65;
+  tab-size:4;
+  white-space:pre;
+}
+#githubCodeReaderContent code{
+  font-family:Consolas,Monaco,monospace;
+}
+\n</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-markup.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-css.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-markdown.min.js"></script>
+\n</head>
 <body>
 <header>
   <div class="brand">OUR SEARCH</div>
@@ -206,6 +259,18 @@ h1{font-size:27px;margin:0 0 9px}
       ← Up one folder
     </button>
     <div id="githubRepositoryFileList"></div>
+  </section>
+
+  <section id="githubCodeReader" hidden>
+    <button type="button" id="githubCodeReaderBack">
+      ← Back to File Explorer
+    </button>
+    <h3 id="githubCodeReaderTitle">Code Reader</h3>
+    <p id="githubCodeReaderPath"></p>
+    <button type="button" id="githubCodeReaderCopy">
+      Copy code
+    </button>
+    <pre id="githubCodeReaderContent"><code id="githubCodeReaderCode"></code></pre>
   </section>
       </section>
     </section>
@@ -415,6 +480,89 @@ async function disconnectGitHub(button) {
 let activeGitHubRepositoryName = '';
 let activeGitHubRepositoryPath = '';
 
+async function openGitHubRepositoryFile(repoName, filePath) {
+  const reader = document.getElementById('githubCodeReader');
+  const files = document.getElementById('githubRepositoryFiles');
+  const title = document.getElementById('githubCodeReaderTitle');
+  const pathLabel = document.getElementById('githubCodeReaderPath');
+  const code = document.getElementById('githubCodeReaderCode');
+
+  files.hidden = true;
+  reader.hidden = false;
+  title.textContent = 'Loading file...';
+  pathLabel.textContent = filePath;
+  code.textContent = '';
+
+  try {
+    const session = await getSession();
+
+    const response = await fetch(
+      '/api/plugins/github/repository-file?name='
+        + encodeURIComponent(repoName)
+        + '&path=' + encodeURIComponent(filePath),
+      {
+        headers: {
+          Authorization: 'Bearer ' + session.access_token
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || typeof result.content !== 'string') {
+      throw new Error(result.error || 'Could not open this file.');
+    }
+
+    title.textContent = result.name || 'Code Reader';
+    pathLabel.textContent = result.repository + ' / ' + result.path;
+
+    const extension = (result.name || '').split('.').pop().toLowerCase();
+
+    const languageMap = {
+      py: 'python',
+      js: 'javascript',
+      mjs: 'javascript',
+      cjs: 'javascript',
+      html: 'markup',
+      htm: 'markup',
+      xml: 'markup',
+      svg: 'markup',
+      css: 'css',
+      json: 'json',
+      md: 'markdown'
+    };
+
+    const language = languageMap[extension] || 'none';
+
+    code.textContent = result.content;
+    code.className = language === 'none' ? '' : 'language-' + language;
+
+    if (window.Prism && language !== 'none') {
+      window.Prism.highlightElement(code);
+    }
+  } catch (error) {
+    title.textContent = 'Unable to open file';
+    code.textContent = error.message;
+    showStatus(error.message, true);
+  }
+}
+
+document.getElementById('githubCodeReaderBack').addEventListener('click', () => {
+  document.getElementById('githubCodeReader').hidden = true;
+  document.getElementById('githubRepositoryFiles').hidden = false;
+});
+
+document.getElementById('githubCodeReaderCopy').addEventListener('click', async () => {
+  const code = document.getElementById('githubCodeReaderCode');
+
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    showStatus('Code copied successfully.');
+  } catch (_) {
+    showStatus('Could not copy code. Check clipboard permissions.', true);
+  }
+});
+
 async function loadGitHubRepositoryFiles(repoName, folderPath = '') {
   const panel = document.getElementById('githubRepositoryFiles');
   const list = document.getElementById('githubRepositoryFileList');
@@ -479,6 +627,15 @@ async function loadGitHubRepositoryFiles(repoName, folderPath = '') {
         const size = document.createElement('span');
         size.textContent = ' ' + Number(item.size || 0).toLocaleString() + ' bytes';
         row.append(size);
+
+        const viewCode = document.createElement('button');
+        viewCode.type = 'button';
+        viewCode.className = 'app-action';
+        viewCode.textContent = 'View code';
+        viewCode.addEventListener('click', () => {
+          openGitHubRepositoryFile(repoName, item.path);
+        });
+        row.append(viewCode);
 
         if (typeof item.html_url === 'string') {
           try {

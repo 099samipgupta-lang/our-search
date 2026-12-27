@@ -656,3 +656,132 @@ def handle_repository_contents(handler):
         handler.send_json(500, {
             "error": "github_repository_contents_failed"
         })
+
+
+def handle_repository_file(handler):
+    try:
+        from urllib.parse import parse_qs, quote
+
+        user_id = _authenticate(handler)
+        query = parse_qs(urlsplit(handler.path).query)
+
+        repo_name = query.get("name", [""])[0].strip()
+        file_path = query.get("path", [""])[0].strip("/")
+
+        if (
+            not repo_name
+            or len(repo_name) > 100
+            or not all(c.isalnum() or c in "._-" for c in repo_name)
+        ):
+            handler.send_json(400, {"error": "invalid_repository_name"})
+            return
+
+        if (
+            not file_path
+            or len(file_path) > 1000
+            or any(part in ("", ".", "..") for part in file_path.split("/"))
+        ):
+            handler.send_json(400, {"error": "invalid_file_path"})
+            return
+
+        connections = _database_request(
+            "GET",
+            "plugin_connections",
+            params={
+                "user_id": "eq." + user_id,
+                "provider": "eq.github",
+                "select": "provider_username,encrypted_access_token",
+                "limit": "1",
+            },
+        )
+
+        if not connections:
+            handler.send_json(404, {"error": "github_not_connected"})
+            return
+
+        connection = connections[0]
+        username = connection.get("provider_username", "")
+        encrypted_token = connection.get("encrypted_access_token", "")
+
+        if not username or not encrypted_token:
+            raise RuntimeError("github_connection_invalid")
+
+        access_token = _decrypt_token(encrypted_token)
+
+        base_url = (
+            "https://api.github.com/repos/"
+            + quote(username, safe="")
+            + "/"
+            + quote(repo_name, safe="")
+        )
+
+        repo = _github_api_get(base_url, access_token)
+
+        if (
+            not isinstance(repo, dict)
+            or repo.get("owner", {}).get("login", "").lower() != username.lower()
+            or repo.get("private") is not False
+            or repo.get("visibility") != "public"
+        ):
+            handler.send_json(403, {"error": "repository_not_available"})
+            return
+
+        encoded_path = "/".join(
+            quote(part, safe="") for part in file_path.split("/")
+        )
+
+        file_url = (
+            base_url
+            + "/contents/"
+            + encoded_path
+            + "?ref="
+            + quote(repo.get("default_branch") or "main", safe="")
+        )
+
+        file_data = _github_api_get(file_url, access_token)
+
+        if not isinstance(file_data, dict) or file_data.get("type") != "file":
+            handler.send_json(400, {"error": "not_a_file"})
+            return
+
+        file_size = file_data.get("size", 0)
+
+        if not isinstance(file_size, int) or file_size > 1_000_000:
+            handler.send_json(413, {"error": "file_too_large"})
+            return
+
+        if file_data.get("encoding") != "base64":
+            handler.send_json(415, {"error": "unsupported_file_encoding"})
+            return
+
+        encoded_content = file_data.get("content", "")
+        raw_content = base64.b64decode(
+            encoded_content,
+            validate=True
+        )
+
+        if len(raw_content) > 1_000_000:
+            handler.send_json(413, {"error": "file_too_large"})
+            return
+
+        content = raw_content.decode("utf-8")
+
+        handler.send_json(200, {
+            "provider": "github",
+            "repository": repo.get("full_name"),
+            "name": file_data.get("name"),
+            "path": file_data.get("path"),
+            "size": len(raw_content),
+            "encoding": "utf-8",
+            "content": content,
+            "html_url": file_data.get("html_url"),
+        })
+
+    except PermissionError:
+        handler.send_json(401, {"error": "sign_in_required"})
+    except UnicodeDecodeError:
+        handler.send_json(415, {"error": "binary_or_non_utf8_file"})
+    except Exception:
+        handler.send_json(500, {
+            "error": "github_repository_file_failed"
+        })
