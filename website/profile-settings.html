@@ -394,6 +394,10 @@ document.querySelectorAll('[data-setting]').forEach(row => {
       window.location.href = '/personalization.html';
       return;
     }
+    if (row.dataset.setting === 'memory') {
+      window.location.href = '/memory.html';
+      return;
+    }
     event.preventDefault();
   });
 });
