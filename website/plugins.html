@@ -228,9 +228,9 @@ h1{font-size:27px;margin:0 0 9px}
       <div class="app-icon">G</div>
       <div class="app-info">
         <div class="app-name">Gmail</div>
-        <div class="app-description">Connect your Google email account.</div>
+        <div class="app-description">Gmail integration is currently under development. We'll let you know when it's ready.</div>
       </div>
-      <button class="app-action" data-app="gmail">Connect</button>
+      <button class="app-action" data-app="gmail" disabled>Coming Soon</button>
     </article>
 
     <article class="app" data-name="github development code repositories">
@@ -387,7 +387,7 @@ function setGitHubConnection(connection) {
 }
 
 function setGmailConnection(connection) {
-  gmailConnected = Boolean(connection);
+  gmailConnected = false;
 
   const card = document.querySelector('[data-app="gmail"]');
   if (!card) return;
@@ -396,12 +396,12 @@ function setGmailConnection(connection) {
   const button = app.querySelector('.app-action');
   const description = app.querySelector('.app-description');
 
-  button.dataset.connected = gmailConnected ? 'true' : 'false';
-  button.textContent = gmailConnected ? 'Disconnect' : 'Connect';
+  button.disabled = true;
+  button.dataset.connected = 'false';
+  button.textContent = 'Coming Soon';
 
-  description.textContent = gmailConnected
-    ? 'Connected as ' + (connection.provider_username || 'Google account')
-    : 'Connect your Google email account.';
+  description.textContent =
+    "Gmail integration is currently under development. We'll let you know when it's ready.";
 
   renderApps();
 }
@@ -440,27 +440,8 @@ async function loadConnections() {
   }
 }
 
-async function loadGmailConnection() {
-  try {
-    const session = await getSession();
-
-    const response = await fetch('/api/plugins/gmail/status', {
-      headers: {
-        Authorization: 'Bearer ' + session.access_token
-      }
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error || 'Could not load Gmail connection.');
-    }
-
-    setGmailConnection(result.connection);
-  } catch (error) {
-    setGmailConnection(null);
-    showStatus(error.message, true);
-  }
+function loadGmailConnection() {
+  setGmailConnection(null);
 }
 
 async function connectGitHub(button) {
