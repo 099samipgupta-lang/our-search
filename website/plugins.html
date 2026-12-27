@@ -199,6 +199,14 @@ h1{font-size:27px;margin:0 0 9px}
       <section id="githubRepositoryDetails" hidden>
         <button type="button" id="closeRepositoryDetails">← Back to repositories</button>
         <div id="githubRepositoryDetailsContent"></div>
+  <section id="githubRepositoryFiles" hidden>
+    <h3>Repository File Explorer</h3>
+    <p id="githubRepositoryFilePath">Repository root</p>
+    <button type="button" id="githubRepositoryFileUp" hidden>
+      ← Up one folder
+    </button>
+    <div id="githubRepositoryFileList"></div>
+  </section>
       </section>
     </section>
 
@@ -404,6 +412,103 @@ async function disconnectGitHub(button) {
 
 
 
+let activeGitHubRepositoryName = '';
+let activeGitHubRepositoryPath = '';
+
+async function loadGitHubRepositoryFiles(repoName, folderPath = '') {
+  const panel = document.getElementById('githubRepositoryFiles');
+  const list = document.getElementById('githubRepositoryFileList');
+  const pathLabel = document.getElementById('githubRepositoryFilePath');
+  const upButton = document.getElementById('githubRepositoryFileUp');
+
+  activeGitHubRepositoryName = repoName;
+  activeGitHubRepositoryPath = folderPath;
+
+  panel.hidden = false;
+  list.textContent = 'Loading files...';
+  pathLabel.textContent = folderPath || 'Repository root';
+
+  const parts = folderPath.split('/').filter(Boolean);
+  upButton.hidden = parts.length === 0;
+
+  try {
+    const session = await getSession();
+    const url = '/api/plugins/github/repository-contents?name='
+      + encodeURIComponent(repoName)
+      + '&path=' + encodeURIComponent(folderPath);
+
+    const response = await fetch(url, {
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !Array.isArray(result.items)) {
+      throw new Error(result.error || 'Could not load repository files.');
+    }
+
+    list.replaceChildren();
+
+    if (!result.items.length) {
+      list.textContent = 'This folder is empty.';
+      return;
+    }
+
+    for (const item of result.items) {
+      const row = document.createElement('div');
+      row.className = 'github-repository-file';
+
+      const label = document.createElement('span');
+      label.textContent = (item.type === 'dir' ? '📁 ' : '📄 ')
+        + (item.name || 'Unnamed');
+
+      row.append(label);
+
+      if (item.type === 'dir' && typeof item.path === 'string') {
+        const openButton = document.createElement('button');
+        openButton.type = 'button';
+        openButton.className = 'app-action';
+        openButton.textContent = 'Open folder';
+        openButton.addEventListener('click', () => {
+          loadGitHubRepositoryFiles(repoName, item.path);
+        });
+        row.append(openButton);
+      } else {
+        const size = document.createElement('span');
+        size.textContent = ' ' + Number(item.size || 0).toLocaleString() + ' bytes';
+        row.append(size);
+
+        if (typeof item.html_url === 'string') {
+          try {
+            const fileUrl = new URL(item.html_url);
+            if (fileUrl.protocol === 'https:' && fileUrl.hostname === 'github.com') {
+              const link = document.createElement('a');
+              link.href = fileUrl.href;
+              link.textContent = ' View on GitHub';
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              row.append(link);
+            }
+          } catch (_) {}
+        }
+      }
+
+      list.append(row);
+    }
+  } catch (error) {
+    list.textContent = error.message;
+    showStatus(error.message, true);
+  }
+}
+
+document.getElementById('githubRepositoryFileUp').addEventListener('click', () => {
+  const parts = activeGitHubRepositoryPath.split('/').filter(Boolean);
+  parts.pop();
+  loadGitHubRepositoryFiles(activeGitHubRepositoryName, parts.join('/'));
+});
+
 async function openGitHubRepositoryDetails(repoName) {
   const viewer = document.getElementById('githubRepositoryDetails');
   const content = document.getElementById('githubRepositoryDetailsContent');
@@ -484,6 +589,15 @@ async function openGitHubRepositoryDetails(repoName) {
         }
       } catch (_) {}
     }
+
+    const browseButton = document.createElement('button');
+    browseButton.type = 'button';
+    browseButton.className = 'app-action';
+    browseButton.textContent = 'Browse repository files';
+    browseButton.addEventListener('click', () => {
+      loadGitHubRepositoryFiles(repo.name, '');
+    });
+    content.append(browseButton);
 
   } catch (error) {
     content.textContent = error.message;
