@@ -112,6 +112,17 @@ h1{font-size:30px;margin:0 0 7px}
   border-bottom:1px solid var(--line);
 }
 .setting-row:last-child{border-bottom:0}
+.setting-icon svg{
+  width:25px;
+  height:25px;
+  display:block;
+  margin:auto;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.9;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
 .setting-icon{
   width:25px;
   text-align:center;
@@ -159,22 +170,22 @@ footer{
   <div class="section-title">Personal</div>
   <div class="group">
     <a class="setting-row" href="#" data-setting="personalization">
-      <span class="setting-icon">🎨</span>
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14c2.2 3 5.8 3 8 0M8.5 9h.01M15.5 9h.01"/></svg></span>
       <span class="setting-name">Personalization</span>
       <span class="chevron">›</span>
     </a>
     <a class="setting-row" href="#" data-setting="memory">
-      <span class="setting-icon">🧠</span>
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-4-3-8-3v16c4 0 6 1 8 3m0-16c2-2 4-3 8-3v16c-4 0-6 1-8 3m0-16v16"/></svg></span>
       <span class="setting-name">Memory</span>
       <span class="chevron">›</span>
     </a>
     <a class="setting-row" href="#" data-setting="integrations">
-      <span class="setting-icon">🧩</span>
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="3.5"/><circle cx="17" cy="7" r="3.5"/><circle cx="7" cy="17" r="3.5"/><circle cx="17" cy="17" r="3.5"/></svg></span>
       <span class="setting-name">AI integrations</span>
       <span class="chevron">›</span>
     </a>
     <a class="setting-row" href="#" data-setting="account">
-      <span class="setting-icon">⚙️</span>
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg></span>
       <span class="setting-name">Account</span>
       <span class="chevron">›</span>
     </a>
