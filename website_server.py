@@ -310,6 +310,16 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
 
                 return
 
+            if path == "/api/plugins/github/callback":
+                from github_plugin_api import handle_callback
+                handle_callback(self, parsed)
+                return
+
+            if path == "/api/plugins/connections":
+                from github_plugin_api import handle_status
+                handle_status(self)
+                return
+
             if path == "/api/creator-ai/mine":
                 from creator_ai_api import handle_list_my_creator_ais
                 handle_list_my_creator_ais(self)
@@ -700,6 +710,16 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
         )
 
         path = parsed.path
+
+        if path == "/api/plugins/github/connect":
+            from github_plugin_api import handle_connect
+            handle_connect(self)
+            return
+
+        if path == "/api/plugins/github/disconnect":
+            from github_plugin_api import handle_disconnect
+            handle_disconnect(self)
+            return
 
         if path == "/api/creator-ai/chat":
             from creator_ai_api import handle_creator_ai_chat

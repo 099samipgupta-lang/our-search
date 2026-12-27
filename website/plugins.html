@@ -206,7 +206,13 @@ h1{font-size:27px;margin:0 0 9px}
   </div>
 </main>
 
-<script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://rxhyxmfayalrjmicsomm.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI';
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 const apps = document.querySelectorAll('.app');
 const discoverTab = document.getElementById('discoverTab');
 const connectedTab = document.getElementById('connectedTab');
@@ -215,8 +221,25 @@ const appList = document.getElementById('appList');
 const sectionTitle = document.getElementById('sectionTitle');
 
 let currentTab = 'discover';
+let githubConnected = false;
 
-function renderApps(){
+const status = document.createElement('div');
+status.id = 'pluginStatus';
+status.setAttribute('role', 'status');
+status.style.cssText =
+  'display:none;margin:18px 0;padding:12px 14px;border:1px solid #273247;border-radius:10px;color:#cbd5e1;font-size:14px;';
+document.querySelector('main').insertBefore(
+  status,
+  document.querySelector('.tabs')
+);
+
+function showStatus(message, error = false) {
+  status.textContent = message;
+  status.style.display = 'block';
+  status.style.color = error ? '#fca5a5' : '#cbd5e1';
+}
+
+function renderApps() {
   const query = appSearch.value.trim().toLowerCase();
   let visible = 0;
 
@@ -225,54 +248,196 @@ function renderApps(){
     const connected = button.dataset.connected === 'true';
     const matchesSearch = app.dataset.name.includes(query);
     const matchesTab = currentTab === 'discover' || connected;
-
     const show = matchesSearch && matchesTab;
+
     app.style.display = show ? 'flex' : 'none';
-    if(show) visible++;
+    if (show) visible++;
   });
 
   sectionTitle.textContent =
     currentTab === 'discover' ? 'Available apps' : 'Connected apps';
 
   let empty = document.getElementById('emptyMessage');
-  if(!visible){
-    if(!empty){
+
+  if (!visible) {
+    if (!empty) {
       empty = document.createElement('div');
       empty.id = 'emptyMessage';
       empty.className = 'empty';
       appList.appendChild(empty);
     }
+
     empty.textContent = currentTab === 'connected'
       ? 'You have no connected apps yet.'
       : 'No apps found.';
-  }else if(empty){
+  } else if (empty) {
     empty.remove();
   }
 }
 
-discoverTab.addEventListener('click',()=>{
-  currentTab='discover';
+function setGitHubConnection(connection) {
+  githubConnected = Boolean(connection);
+
+  const card = document.querySelector('[data-app="github"]');
+  if (!card) return;
+
+  const button = card.closest('.app').querySelector('.app-action');
+  const description = card.closest('.app').querySelector('.app-description');
+
+  button.dataset.connected = githubConnected ? 'true' : 'false';
+  button.textContent = githubConnected ? 'Disconnect' : 'Connect';
+
+  description.textContent = githubConnected
+    ? 'Connected as @' + connection.provider_username
+    : 'Connect repositories and development workflows.';
+
+  renderApps();
+}
+
+async function getSession() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+
+  if (!data.session?.access_token) {
+    throw new Error('Please sign in to OUR SEARCH first.');
+  }
+
+  return data.session;
+}
+
+async function loadConnections() {
+  try {
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/connections', {
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Could not load connections.');
+    }
+
+    setGitHubConnection(result.connection);
+  } catch (error) {
+    setGitHubConnection(null);
+    showStatus(error.message, true);
+  }
+}
+
+async function connectGitHub(button) {
+  try {
+    button.disabled = true;
+    showStatus('Preparing secure GitHub authorization...');
+
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/github/connect', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.authorization_url) {
+      throw new Error(result.error || 'Could not start GitHub authorization.');
+    }
+
+    window.location.assign(result.authorization_url);
+  } catch (error) {
+    showStatus(error.message, true);
+    button.disabled = false;
+  }
+}
+
+async function disconnectGitHub(button) {
+  try {
+    if (!confirm('Disconnect your GitHub account from OUR SEARCH?')) return;
+
+    button.disabled = true;
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/github/disconnect', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.disconnected) {
+      throw new Error(result.error || 'Could not disconnect GitHub.');
+    }
+
+    setGitHubConnection(null);
+    showStatus('GitHub has been disconnected.');
+  } catch (error) {
+    showStatus(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+discoverTab.addEventListener('click', () => {
+  currentTab = 'discover';
   discoverTab.classList.add('active');
   connectedTab.classList.remove('active');
   renderApps();
 });
 
-connectedTab.addEventListener('click',()=>{
-  currentTab='connected';
+connectedTab.addEventListener('click', () => {
+  currentTab = 'connected';
   connectedTab.classList.add('active');
   discoverTab.classList.remove('active');
   renderApps();
 });
 
-appSearch.addEventListener('input',renderApps);
+appSearch.addEventListener('input', renderApps);
 
-document.querySelectorAll('.app-action').forEach(button=>{
-  button.addEventListener('click',()=>{
-    alert('Secure app authorization is not available yet. This integration will be enabled when its connection is implemented.');
+document.querySelectorAll('.app-action').forEach(button => {
+  button.addEventListener('click', () => {
+    const app = button.dataset.app;
+
+    if (app === 'github') {
+      if (githubConnected) {
+        disconnectGitHub(button);
+      } else {
+        connectGitHub(button);
+      }
+      return;
+    }
+
+    showStatus(
+      app === 'gmail'
+        ? 'Gmail integration is not available yet.'
+        : 'Google Calendar integration is not available yet.'
+    );
   });
 });
 
+const params = new URLSearchParams(window.location.search);
+const githubResult = params.get('github');
+
+if (githubResult === 'connected') {
+  showStatus('GitHub authorization successful. Your account is connected.');
+} else if (githubResult === 'error') {
+  showStatus('GitHub authorization failed. Please try again.', true);
+} else if (githubResult === 'cancelled') {
+  showStatus('GitHub authorization was cancelled.');
+}
+
+if (githubResult) {
+  window.history.replaceState({}, document.title, '/plugins.html');
+}
+
 renderApps();
+loadConnections();
 </script>
 </body>
 </html>
