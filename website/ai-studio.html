@@ -127,6 +127,17 @@ button:disabled{opacity:.45;cursor:not-allowed}
           <div class="help">Your key is sent to our server for connection testing. It should never be placed in a public profile or browser storage.</div>
         </div>
 
+        <fieldset class="notice" style="margin:16px 0">
+          <legend><strong>OUR SEARCH Creator &amp; Developer SDK</strong></legend>
+          <p>Choose which shared capabilities this AI can use.</p>
+          <label><input type="checkbox" id="personalizationEnabled"> Personalization</label>
+          <div class="help">Adapt responses using user-authorized preferences.</div>
+          <label><input type="checkbox" id="memoryEnabled"> Memory</label>
+          <div class="help">Use the OUR SEARCH memory system when available.</div>
+          <label><input type="checkbox" id="pluginsEnabled"> Plugins</label>
+          <div class="help">Use supported integrations with user authorization.</div>
+        </fieldset>
+
         <div class="notice">
           Connection testing and saving require the OUR SEARCH backend API. Your AI credentials must be stored securely on the server, not in public browser data.
         </div>
@@ -384,7 +395,10 @@ form.addEventListener("submit", async (event) => {
       test_token: stagedTestToken,
       name,
       description,
-      category
+      category,
+      personalization_enabled: document.getElementById("personalizationEnabled").checked,
+      memory_enabled: document.getElementById("memoryEnabled").checked,
+      plugins_enabled: document.getElementById("pluginsEnabled").checked
     });
 
     stagedTestToken = null;
