@@ -279,7 +279,7 @@ footer{
       <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>
       <span class="setting-name">Notifications</span>
       <label class="notification-switch" aria-label="Notifications">
-        <input type="checkbox" id="notificationsToggle">
+        <input type="checkbox" id="securityToggle" id="notificationsToggle">
         <span class="notification-slider"></span>
       </label>
     </div>
@@ -470,6 +470,18 @@ loadAccount();
   const key = 'our_search_notifications_enabled';
   toggle.checked = localStorage.getItem(key) !== 'false';
 
+  toggle.addEventListener('change', () => {
+    localStorage.setItem(key, String(toggle.checked));
+  });
+})();
+</script>
+\n
+<script>
+(() => {
+  const toggle = document.getElementById('securityToggle');
+  if (!toggle) return;
+  const key = 'our_search_security_enabled';
+  toggle.checked = localStorage.getItem(key) !== 'false';
   toggle.addEventListener('change', () => {
     localStorage.setItem(key, String(toggle.checked));
   });
