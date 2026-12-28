@@ -69,29 +69,33 @@ footer{font-size:12px;line-height:1.5;color:var(--muted);margin:18px 3px}
   const addButton = document.getElementById('addBlock');
 
   function nextDates() {
-    const result = [];
-    const today = new Date();
-    today.setHours(12,0,0,0);
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      result.push({
-        iso: d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'),
-        label: d.toLocaleDateString('en-GB', {
-          weekday:'long', day:'numeric', month:'long', year:'numeric'
-        })
-      });
-    }
-    return result;
+    return ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+      .map(day => ({ iso: day, label: day }));
   }
-
   const dates = nextDates();
 
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (Array.isArray(data)) return data;
-      if (data && typeof data === 'object') return [data];
+      const normalize = block => {
+        const selected = Array.isArray(block.days)
+          ? block.days.map(value => {
+              if (dates.some(day => day.iso === value)) return value;
+              if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+                const parsed = new Date(value + 'T12:00:00');
+                if (!Number.isNaN(parsed.getTime())) {
+                  return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][parsed.getDay()];
+                }
+              }
+              return null;
+            }).filter(value => dates.some(day => day.iso === value))
+          : dates.map(day => day.iso);
+
+        return { ...block, days: selected };
+      };
+
+      if (Array.isArray(data)) return data.map(normalize);
+      if (data && typeof data === 'object') return [normalize(data)];
     } catch (_) {}
     return [{
       enabled:false,
@@ -110,10 +114,7 @@ footer{font-size:12px;line-height:1.5;color:var(--muted);margin:18px 3px}
   function daySummary(days) {
     if (days.length === 7 && dates.every(d => days.includes(d.iso))) return 'Every day';
     if (!days.length) return 'No days selected';
-    return days.map(iso => {
-      const d = dates.find(x => x.iso === iso);
-      return d ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US',{weekday:'short'}) : '';
-    }).filter(Boolean).join(', ');
+    return dates.filter(d => days.includes(d.iso)).map(d => d.label).join(', ');
   }
 
   function render() {
