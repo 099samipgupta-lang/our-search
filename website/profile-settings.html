@@ -311,11 +311,14 @@ footer{
       <span class="setting-name">Storage</span>
       <span class="chevron">›</span>
     </a>
-    <a class="setting-row" href="#" data-setting="privacy">
+    <div class="setting-row">
       <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></span>
-      <span class="setting-name">Privacy center</span>
-      <span class="chevron">›</span>
-    </a>
+      <span class="setting-name">Privacy</span>
+      <label class="notification-switch" aria-label="Privacy">
+        <input type="checkbox" id="privacyToggle">
+        <span class="notification-slider"></span>
+      </label>
+    </div>
     <a class="setting-row" href="#" data-setting="history">
       <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3m8-17v5M4 12c0 1.7 3.6 3 8 3m0 4a3 3 0 1 0 6 0m-3-3v3l2 1"/></svg></span>
       <span class="setting-name">History and data</span>
@@ -485,6 +488,18 @@ loadAccount();
   const toggle = document.getElementById('securityToggle');
   if (!toggle) return;
   const key = 'our_search_security_enabled';
+  toggle.checked = localStorage.getItem(key) !== 'false';
+  toggle.addEventListener('change', () => {
+    localStorage.setItem(key, String(toggle.checked));
+  });
+})();
+</script>
+\n
+<script>
+(() => {
+  const toggle = document.getElementById('privacyToggle');
+  if (!toggle) return;
+  const key = 'our_search_privacy_enabled';
   toggle.checked = localStorage.getItem(key) !== 'false';
   toggle.addEventListener('change', () => {
     localStorage.setItem(key, String(toggle.checked));
