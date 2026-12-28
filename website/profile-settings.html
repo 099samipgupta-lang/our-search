@@ -410,6 +410,10 @@ document.querySelectorAll('[data-setting]').forEach(row => {
       window.location.href = '/trusted-contact.html';
       return;
     }
+    if (row.dataset.setting === 'parental') {
+      window.location.href = '/parental-controls.html';
+      return;
+    }
     event.preventDefault();
   });
 });
