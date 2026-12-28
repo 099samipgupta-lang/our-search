@@ -96,9 +96,13 @@ h1{font-size:27px;margin:0 0 9px}
   border-radius:11px;
   display:grid;
   place-items:center;
-  background:#202b3d;
-  font-size:23px;
-  font-weight:bold;
+  background:#ffffff;
+  overflow:hidden;
+}
+.app-icon img{
+  width:29px;
+  height:29px;
+  object-fit:contain;
 }
 .app-info{flex:1;min-width:0}
 .app-name{font-size:14px;font-weight:650}
@@ -225,7 +229,7 @@ h1{font-size:27px;margin:0 0 9px}
   <div class="app-list" id="appList">
 
     <article class="app" data-name="gmail google email">
-      <div class="app-icon">G</div>
+      <div class="app-icon"><img src="https://cdn.simpleicons.org/gmail/EA4335" alt="Gmail logo"></div>
       <div class="app-info">
         <div class="app-name">Gmail</div>
         <div class="app-description">Gmail integration is currently under development. We'll let you know when it's ready.</div>
@@ -234,7 +238,7 @@ h1{font-size:27px;margin:0 0 9px}
     </article>
 
     <article class="app" data-name="github development code repositories">
-      <div class="app-icon">⌘</div>
+      <div class="app-icon"><img src="https://cdn.simpleicons.org/github/181717" alt="GitHub logo"></div>
       <div class="app-info">
         <div class="app-name">GitHub</div>
         <div class="app-description">Connect repositories and development workflows.</div>
@@ -276,7 +280,7 @@ h1{font-size:27px;margin:0 0 9px}
     </section>
 
     <article class="app" data-name="google calendar schedule events">
-      <div class="app-icon">31</div>
+      <div class="app-icon"><img src="https://cdn.simpleicons.org/googlecalendar/4285F4" alt="Google Calendar logo"></div>
       <div class="app-info">
         <div class="app-name">Google Calendar</div>
         <div class="app-description">Connect calendars and manage your schedule.</div>
