@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>Safety & Wellbeing — OUR SEARCH</title>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#111725;--line:#273247;--text:#f4f7ff;--muted:#9aa8c0;--accent:#2588ed}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,sans-serif}
+header{height:66px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{color:var(--accent);font-weight:850;letter-spacing:1.5px;text-decoration:none}
+.back{color:var(--muted);text-decoration:none;font-size:14px}
+main{width:min(680px,92%);margin:35px auto 70px}
+h1{font-size:29px;margin:0 0 25px}
+.section{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.setting{padding:19px 17px;display:flex;align-items:center;gap:15px}
+.setting-info{flex:1;min-width:0}
+.name{font-size:15px;font-weight:650}
+.description{font-size:13px;color:var(--muted);line-height:1.55;margin-top:7px}
+.learn{display:inline-block;color:var(--accent);font-size:13px;text-decoration:none;margin-top:9px}
+.divider{height:1px;background:var(--line);margin-left:17px}
+.switch{position:relative;width:49px;height:28px;flex-shrink:0}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.track{position:absolute;inset:0;background:#465166;border-radius:30px;cursor:pointer;transition:.2s}
+.track:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
+.switch input:checked+.track{background:#2588ed}
+.switch input:checked+.track:before{transform:translateX(21px)}
+.switch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:3px}
+.nav-row{display:flex;align-items:center;gap:14px;padding:18px 17px;color:var(--text);text-decoration:none;min-height:70px}
+.nav-row:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.nav-info{flex:1}
+.chevron{font-size:25px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:17px 3px}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="/home1.html">OUR SEARCH</a>
+<a class="back" href="/profile-settings.html">← Settings</a>
+</header>
+<main>
+<h1>Safety &amp; wellbeing</h1>
+
+<section class="section" aria-label="Sensitive content settings">
+<div class="setting">
+<div class="setting-info">
+<div class="name">Reduce sensitive content</div>
+<div class="description">Add extra safeguards around sensitive topics and limit certain types of content in OUR SEARCH.</div>
+<a class="learn" href="#sensitive-info">Learn more</a>
+</div>
+<label class="switch" aria-label="Reduce sensitive content">
+<input id="sensitiveToggle" type="checkbox" role="switch">
+<span class="track"></span>
+</label>
+</div>
+</section>
+
+<div class="note" id="sensitive-info">This preference is saved on this device. Content filtering safeguards are not yet connected.</div>
+
+<section class="section" style="margin-top:25px">
+<a class="nav-row" href="/time-management.html">
+<span class="nav-info">
+<span class="name">Time management</span>
+</span>
+<span class="chevron">›</span>
+</a>
+</section>
+</main>
+<script>
+(() => {
+  const toggle = document.getElementById('sensitiveToggle');
+  const key = 'our_search_reduce_sensitive_content';
+  toggle.checked = localStorage.getItem(key) === 'true';
+  toggle.addEventListener('change', () => {
+    localStorage.setItem(key, String(toggle.checked));
+  });
+})();
+</script>
+</body>
+</html>

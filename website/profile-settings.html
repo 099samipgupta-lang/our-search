@@ -417,6 +417,11 @@ async function loadAccount() {
 
 document.querySelectorAll('[data-setting]').forEach(row => {
   row.addEventListener('click', event => {
+    if (row.dataset.setting === 'safety') {
+      window.location.href = '/safety-wellbeing.html';
+      return;
+    }
+
     if (row.dataset.setting === 'general') {
       window.location.href = '/general.html';
       return;
