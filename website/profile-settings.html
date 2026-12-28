@@ -176,6 +176,13 @@ footer{
 .notification-switch input:checked + .notification-slider:before{transform:translateX(21px)}
 .notification-switch input:focus-visible + .notification-slider{outline:2px solid #48a9ff;outline-offset:3px}
 </style>
+\n
+<style>
+.voice-disabled{cursor:not-allowed;opacity:.8}
+.voice-setting-content{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.voice-development-note{font-size:12px;line-height:1.45;color:var(--muted,#9eabc0)}
+.voice-unavailable{font-size:11px;font-weight:600;color:#ef4444;border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.09);padding:4px 8px;border-radius:20px;white-space:nowrap}
+</style>
 \n</head>
 <body>
 <header>
@@ -276,11 +283,14 @@ footer{
         <span class="notification-slider"></span>
       </label>
     </div>
-    <a class="setting-row" href="#" data-setting="voice">
+    <div class="setting-row voice-disabled" aria-disabled="true">
       <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m5-8v12m6-15v18m5-12v6"/></svg></span>
-      <span class="setting-name">Voice</span>
-      <span class="chevron">›</span>
-    </a>
+      <span class="voice-setting-content">
+        <span class="setting-name">Voice</span>
+        <small class="voice-development-note">Voice is under development. We will let you know when it's ready.</small>
+      </span>
+      <span class="voice-unavailable">Unavailable</span>
+    </div>
     <a class="setting-row" href="#" data-setting="safety">
       <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></span>
       <span class="setting-name">Safety & wellbeing</span>
