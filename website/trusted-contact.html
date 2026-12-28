@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trusted contact — OUR SEARCH</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#293750;--text:#edf4ff;--muted:#9aaac0;--accent:#63cafa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif}
+main{width:min(620px,calc(100% - 34px));margin:35px auto 65px}
+header{display:flex;align-items:center;gap:15px;margin-bottom:30px}
+.back{border:0;background:none;color:var(--muted);font-size:27px;cursor:pointer;padding:0 5px}
+h1{font-size:26px;letter-spacing:-.5px;margin:0}
+h2{font-size:19px;margin:0 0 14px}
+p{font-size:15px;line-height:1.7;color:var(--muted)}
+.screen[hidden]{display:none}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:17px;padding:23px;margin:18px 0}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:25px}
+button.primary,button.secondary{border-radius:12px;padding:13px 20px;font-size:15px;font-weight:650;cursor:pointer}
+button.primary{background:#eaf5ff;color:#101827;border:0}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.learn{color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.expect{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+.expect summary{cursor:pointer;font-weight:600}
+.field{margin:18px 0}
+label.field-label{display:block;font-size:14px;margin-bottom:8px}
+input{width:100%;background:#0b1322;border:1px solid var(--line);border-radius:11px;padding:14px;color:var(--text);font:inherit;outline:none}
+input:focus{border-color:var(--accent)}
+input::placeholder{color:#71829a}
+.contact-button{width:100%;padding:14px;border:1px solid var(--line);border-radius:11px;background:#0b1322;color:var(--text);font:inherit;cursor:pointer;text-align:left}
+.consent{display:flex;align-items:flex-start;gap:11px;margin:22px 0;font-size:13px;line-height:1.65;color:var(--muted)}
+.consent input{width:18px;height:18px;flex-shrink:0;margin-top:2px;accent-color:var(--accent)}
+.notice{padding:13px 15px;border:1px solid #66532c;background:#2a2418;border-radius:11px;color:#e8d7a9;font-size:13px;line-height:1.6;margin-top:18px}
+.status{font-size:13px;color:var(--muted);margin-top:15px;line-height:1.6}
+@media(max-width:480px){main{margin-top:23px}.panel{padding:19px}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<button class="back" id="backButton" aria-label="Go back" hidden>‹</button>
+<h1 id="pageTitle">Trusted contact</h1>
+</header>
+
+<section class="screen" id="introScreen">
+<div class="panel">
+<p>Having a trusted contact can make it easier to get support from someone who knows you well.</p>
+<p>In the future, if you discuss suicide with OUR SEARCH in a way that indicates a serious safety concern, we may automatically notify your trusted contact so they can check in with you. They must be 18+ to participate. <a class="learn" href="#learn">Learn more</a></p>
+<div class="actions">
+<button class="primary" id="startButton">Add contact</button>
+</div>
+</div>
+<p class="status">This feature is being prepared. Trusted contact invitations and notifications are not active yet.</p>
+</section>
+
+<section class="screen" id="explainScreen" hidden>
+<div class="panel">
+<p>When things feel heavy, it can be hard to reach out for help. Having a trusted contact can make it easier to get support from someone who knows you well.</p>
+<p>In the future, if you discuss suicide with OUR SEARCH in a way that indicates a serious safety concern, we may automatically notify your trusted contact so they can check in with you.</p>
+<div class="expect">
+<details>
+<summary>What to expect</summary>
+<p>You choose an adult you trust. They receive an invitation and can decide whether to participate. If they accept, they may be notified in the future when a serious safety concern is detected. This feature is not an emergency service and can make mistakes.</p>
+</details>
+</div>
+<div class="actions">
+<button class="secondary" id="noThanks">No thanks</button>
+<button class="primary" id="continueButton">Add contact</button>
+</div>
+</div>
+</section>
+
+<section class="screen" id="inviteScreen" hidden>
+<div class="panel">
+<form id="inviteForm">
+<h2>Invite a trusted contact</h2>
+<p>Choose a friend, family member, or another trusted adult who is readily available to offer support. We'll invite them to be your trusted contact, and they can choose whether to participate. <a class="learn" href="#learn">Learn more</a></p>
+
+<div class="field">
+<button class="contact-button" type="button" id="contactsButton">＋ &nbsp; Add from your contacts</button>
+<p class="status" id="contactsStatus" hidden>Contact import is not available yet. You can enter their details below.</p>
+</div>
+
+<div class="field">
+<label class="field-label" for="contactName">Name</label>
+<input id="contactName" name="name" autocomplete="name" placeholder="Full name" required>
+</div>
+<div class="field">
+<label class="field-label" for="contactEmail">Email</label>
+<input id="contactEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
+</div>
+<div class="field">
+<label class="field-label" for="contactPhone">Phone number</label>
+<input id="contactPhone" name="phone" type="tel" autocomplete="tel" placeholder="+1 (201) 555-0123" required>
+</div>
+
+<label class="consent">
+<input type="checkbox" id="consentCheck" required>
+<span>I confirm this person and I are 18 or older. If this person agrees to be my trusted contact, I understand and agree that OUR SEARCH may notify them in the future if I discuss suicide with OUR SEARCH in a way that indicates a serious safety concern, and I agree to my data being used for this purpose. I understand this system can make mistakes and that this feature is not an emergency service or a substitute for professional care.</span>
+</label>
+
+<div class="notice">Trusted contact invitations are not active yet. Your details will not be sent or saved by this form.</div>
+<div class="actions">
+<button class="primary" type="submit" id="saveButton">Save</button>
+</div>
+<p class="status" id="formStatus" role="status"></p>
+</form>
+</div>
+</section>
+
+</main>
+<script>
+const screens={
+ intro:document.getElementById('introScreen'),
+ explain:document.getElementById('explainScreen'),
+ invite:document.getElementById('inviteScreen')
+};
+const title=document.getElementById('pageTitle');
+const back=document.getElementById('backButton');
+let current='intro';
+
+function showScreen(name){
+ current=name;
+ Object.entries(screens).forEach(([key,screen])=>screen.hidden=key!==name);
+ title.textContent=name==='invite'?'Invite a trusted contact':name==='explain'?'Adding a trusted contact':'Trusted contact';
+ back.hidden=name==='intro';
+ window.scrollTo(0,0);
+}
+back.addEventListener('click',()=>showScreen(current==='invite'?'explain':'intro'));
+document.getElementById('startButton').addEventListener('click',()=>showScreen('explain'));
+document.getElementById('noThanks').addEventListener('click',()=>showScreen('intro'));
+document.getElementById('continueButton').addEventListener('click',()=>showScreen('invite'));
+document.getElementById('contactsButton').addEventListener('click',()=>{
+ document.getElementById('contactsStatus').hidden=false;
+});
+document.getElementById('inviteForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ if(!event.currentTarget.reportValidity())return;
+ document.getElementById('formStatus').textContent=
+ 'Your details have not been sent or saved. Invitations will be available when the trusted contact service is implemented.';
+});
+</script>
+</body>
+</html>

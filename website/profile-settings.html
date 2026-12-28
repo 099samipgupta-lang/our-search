@@ -406,6 +406,10 @@ document.querySelectorAll('[data-setting]').forEach(row => {
       window.location.href = '/usage.html';
       return;
     }
+    if (row.dataset.setting === 'trusted') {
+      window.location.href = '/trusted-contact.html';
+      return;
+    }
     event.preventDefault();
   });
 });
