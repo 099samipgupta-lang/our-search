@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>General — OUR SEARCH</title>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#111725;--line:#273247;--text:#f4f7ff;--muted:#9aa8c0;--accent:#48a9ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px system-ui,sans-serif}
+header{height:66px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{color:var(--accent);font-weight:850;letter-spacing:1.5px;text-decoration:none}
+.back{color:var(--muted);text-decoration:none;font-size:14px}
+main{width:min(680px,92%);margin:35px auto 70px}
+h1{font-size:29px;margin:0 0 27px}
+.section-title{font-size:13px;color:var(--muted);font-weight:750;letter-spacing:1.2px;text-transform:uppercase;margin:27px 5px 10px}
+.group{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.setting-row{min-height:70px;padding:14px 17px;display:flex;align-items:center;gap:15px;border-bottom:1px solid var(--line)}
+.setting-row:last-child{border-bottom:0}
+.setting-info{flex:1;min-width:0}
+.setting-name{font-size:15px;font-weight:550}
+.setting-description{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45}
+.value{font-size:14px;color:var(--muted)}
+input[type=text],select{max-width:190px;width:45%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#080e1a;color:var(--text);font:inherit;font-size:14px}
+select{cursor:pointer}
+.action{border:1px solid var(--line);border-radius:9px;padding:8px 14px;background:transparent;color:var(--accent);font:inherit;font-size:14px;cursor:pointer}
+.photo-note{padding:15px 17px;color:var(--muted);font-size:13px;line-height:1.5}
+.photos{display:flex;gap:10px;flex-wrap:wrap;padding:0 17px 15px}
+.photo{position:relative;width:76px;height:76px}
+.photo img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.remove-photo{position:absolute;right:-6px;top:-6px;width:23px;height:23px;border:0;border-radius:50%;background:#d94848;color:white;cursor:pointer}
+.switch{position:relative;width:46px;height:27px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.track{position:absolute;inset:0;border-radius:20px;background:#526074;cursor:pointer;transition:.2s}
+.track:before{content:"";position:absolute;width:21px;height:21px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
+.switch input:checked+.track{background:#2675d8}
+.switch input:checked+.track:before{transform:translateX(19px)}
+.status{font-size:12px;color:var(--muted);padding:12px 17px}
+@media(max-width:520px){main{margin:25px auto 55px}.setting-row{padding:13px}.setting-row input[type=text]{width:43%}}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="/home1.html">OUR SEARCH</a>
+<a class="back" href="/profile-settings.html">← Settings</a>
+</header>
+<main>
+<h1>General</h1>
+
+<div class="group">
+  <div class="setting-row">
+    <div class="setting-info"><div class="setting-name">Nickname</div></div>
+    <input id="nickname" type="text" maxlength="40" placeholder="Choose nickname" aria-label="Nickname">
+  </div>
+  <div class="setting-row">
+    <div class="setting-info"><div class="setting-name">App language</div></div>
+    <select id="language" aria-label="App language">
+      <option value="en">English</option>
+      <option value="hi">Hindi</option>
+      <option value="bn">Bengali</option>
+      <option value="es">Spanish</option>
+      <option value="fr">French</option>
+      <option value="de">German</option>
+      <option value="pt">Portuguese</option>
+      <option value="ar">Arabic</option>
+      <option value="ja">Japanese</option>
+      <option value="ko">Korean</option>
+      <option value="zh">Chinese</option>
+    </select>
+  </div>
+</div>
+
+<div class="section-title">Reference photos</div>
+<div class="group">
+  <div class="setting-row">
+    <div class="setting-info"><div class="setting-name">Reference photos</div></div>
+    <button class="action" id="addPhoto" type="button">Add</button>
+    <input id="photoInput" type="file" accept="image/*" multiple hidden>
+  </div>
+  <div class="photo-note">Add photos to keep as image-generation references. Photos are stored locally on this device in this browser.</div>
+  <div class="photos" id="photoList"></div>
+  <div class="status" id="photoStatus">No reference photos added.</div>
+</div>
+
+<div class="section-title">Intelligence</div>
+<div class="group">
+  <div class="setting-row">
+    <div class="setting-info">
+      <div class="setting-name">Visual answers</div>
+      <div class="setting-description">Choose how visual answers are presented.</div>
+    </div>
+    <select id="visualAnswers" aria-label="Visual answers">
+      <option value="default">Default</option>
+      <option value="on">On</option>
+      <option value="off">Off</option>
+    </select>
+  </div>
+  <div class="setting-row">
+    <div class="setting-info">
+      <div class="setting-name">Web search</div>
+      <div class="setting-description">Allow web search when answering questions.</div>
+    </div>
+    <label class="switch"><input id="webSearch" type="checkbox"><span class="track"></span></label>
+  </div>
+  <div class="setting-row">
+    <div class="setting-info">
+      <div class="setting-name">Library search</div>
+      <div class="setting-description">Allow searching your connected library.</div>
+    </div>
+    <label class="switch"><input id="librarySearch" type="checkbox"><span class="track"></span></label>
+  </div>
+  <div class="status" id="saveStatus" aria-live="polite">Settings are saved on this device.</div>
+</div>
+</main>
+
+<script>
+(function(){
+  const KEY='our_search_general_settings';
+  const defaults={nickname:'',language:'en',visualAnswers:'default',webSearch:true,librarySearch:true};
+  let settings;
+  try{settings={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}
+  catch(e){settings={...defaults}}
+
+  const nickname=document.getElementById('nickname');
+  const language=document.getElementById('language');
+  const visual=document.getElementById('visualAnswers');
+  const web=document.getElementById('webSearch');
+  const library=document.getElementById('librarySearch');
+  const status=document.getElementById('saveStatus');
+
+  function save(){
+    settings={nickname:nickname.value.trim(),language:language.value,
+      visualAnswers:visual.value,webSearch:web.checked,librarySearch:library.checked};
+    localStorage.setItem(KEY,JSON.stringify(settings));
+    status.textContent='Saved on this device.';
+  }
+
+  nickname.value=settings.nickname;
+  language.value=settings.language;
+  visual.value=settings.visualAnswers;
+  web.checked=settings.webSearch;
+  library.checked=settings.librarySearch;
+
+  [nickname,language,visual,web,library].forEach(el=>{
+    el.addEventListener(el===nickname?'input':'change',save);
+  });
+
+  const DB='our_search_reference_photos';
+  const STORE='photos';
+  let db;
+
+  function openDB(){
+    return new Promise((resolve,reject)=>{
+      const request=indexedDB.open(DB,1);
+      request.onupgradeneeded=()=>request.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});
+      request.onsuccess=()=>{db=request.result;resolve(db)};
+      request.onerror=()=>reject(request.error);
+    });
+  }
+
+  function transaction(mode,action){
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,mode);
+      const request=action(tx.objectStore(STORE));
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+  }
+
+  async function renderPhotos(){
+    const list=document.getElementById('photoList');
+    const status=document.getElementById('photoStatus');
+    try{
+      const photos=await transaction('readonly',store=>store.getAll());
+      list.replaceChildren();
+      photos.forEach(photo=>{
+        const wrapper=document.createElement('div');
+        wrapper.className='photo';
+        const img=document.createElement('img');
+        const url=URL.createObjectURL(photo.blob);
+        img.src=url;
+        img.alt='Reference photo';
+        img.onload=()=>URL.revokeObjectURL(url);
+        const remove=document.createElement('button');
+        remove.className='remove-photo';
+        remove.type='button';
+        remove.textContent='×';
+        remove.setAttribute('aria-label','Remove reference photo');
+        remove.addEventListener('click',async()=>{
+          await transaction('readwrite',store=>store.delete(photo.id));
+          renderPhotos();
+        });
+        wrapper.append(img,remove);
+        list.append(wrapper);
+      });
+      status.textContent=photos.length?photos.length+' reference photo(s) stored on this device.':'No reference photos added.';
+    }catch(e){status.textContent='Photo storage is unavailable in this browser.'}
+  }
+
+  document.getElementById('addPhoto').addEventListener('click',()=>{
+    document.getElementById('photoInput').click();
+  });
+
+  document.getElementById('photoInput').addEventListener('change',async event=>{
+    const files=[...event.target.files].filter(file=>file.type.startsWith('image/'));
+    try{
+      for(const file of files){
+        const blob=await createThumbnail(file);
+        await transaction('readwrite',store=>store.add({blob,createdAt:Date.now()}));
+      }
+      renderPhotos();
+    }catch(e){
+      document.getElementById('photoStatus').textContent='Could not save photos. Check available browser storage.';
+    }
+    event.target.value='';
+  });
+
+  function createThumbnail(file){
+    return new Promise((resolve,reject)=>{
+      const img=new Image();
+      const url=URL.createObjectURL(file);
+      img.onload=()=>{
+        const scale=Math.min(1,1000/Math.max(img.width,img.height));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.round(img.width*scale);
+        canvas.height=Math.round(img.height*scale);
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Image conversion failed')),'image/jpeg',0.82);
+      };
+      img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Invalid image'))};
+      img.src=url;
+    });
+  }
+
+  openDB().then(renderPhotos).catch(()=>{
+    document.getElementById('photoStatus').textContent='Photo storage is unavailable in this browser.';
+  });
+})();
+</script>
+</body>
+</html>
