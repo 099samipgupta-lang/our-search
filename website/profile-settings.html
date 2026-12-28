@@ -162,6 +162,10 @@ footer{
   .account{padding:16px}
 }
 </style>
+
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+
 </head>
 <body>
 <header>
@@ -390,6 +394,10 @@ async function loadAccount() {
 
 document.querySelectorAll('[data-setting]').forEach(row => {
   row.addEventListener('click', event => {
+    if (row.dataset.setting === 'appearance') {
+      window.location.href = '/appearance.html';
+      return;
+    }
     if (row.dataset.setting === 'personalization') {
       window.location.href = '/personalization.html';
       return;

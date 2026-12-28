@@ -1,0 +1,103 @@
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --panel: #ffffff;
+  --line: #dce3ed;
+  --border: #dce3ed;
+  --text: #172033;
+  --muted: #66748a;
+  --cyan: #087eaa;
+  --accent: #087eaa;
+  --blue: #2675d8;
+  --purple: #7055cf;
+}
+
+html[data-theme="light"] body {
+  background-color: #f5f7fb !important;
+  background-image: none !important;
+  color: #172033 !important;
+}
+
+html[data-theme="light"] header,
+html[data-theme="light"] nav {
+  color: #172033;
+  border-color: #dce3ed;
+}
+
+html[data-theme="light"] .group,
+html[data-theme="light"] .panel,
+html[data-theme="light"] .account,
+html[data-theme="light"] .preview,
+html[data-theme="light"] .options,
+html[data-theme="light"] .card,
+html[data-theme="light"] .setting-card,
+html[data-theme="light"] .settings-group,
+html[data-theme="light"] .section-card {
+  background: #ffffff !important;
+  color: #172033 !important;
+  border-color: #dce3ed !important;
+}
+
+html[data-theme="light"] .setting-row,
+html[data-theme="light"] .option {
+  color: #172033;
+  border-color: #e5eaf1;
+}
+
+html[data-theme="light"] h1,
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] p,
+html[data-theme="light"] label,
+html[data-theme="light"] .setting-name,
+html[data-theme="light"] .option-name,
+html[data-theme="light"] .account-name {
+  color: #172033;
+}
+
+html[data-theme="light"] .subtitle,
+html[data-theme="light"] .muted,
+html[data-theme="light"] .setting-description,
+html[data-theme="light"] .account-email,
+html[data-theme="light"] .back,
+html[data-theme="light"] .section-title,
+html[data-theme="light"] footer {
+  color: #66748a;
+}
+
+html[data-theme="light"] input,
+html[data-theme="light"] textarea,
+html[data-theme="light"] select {
+  background: #ffffff !important;
+  color: #172033 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color: #8491a5;
+}
+
+html[data-theme="light"] button {
+  color: inherit;
+}
+
+html[data-theme="light"] .option[aria-checked="true"] .check {
+  color: #ffffff;
+  background: #087eaa;
+  border-color: #087eaa;
+}
+
+html[data-theme="light"] a {
+  color: #1769aa;
+}
+
+html[data-theme="light"] .brand {
+  color: #087eaa;
+}
+
+/* Keep immersive 3D scenes and canvases visually intact. */
+html[data-theme="light"] canvas {
+  color-scheme: dark;
+}
