@@ -365,6 +365,11 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
                 handle_list_my_creator_ais(self)
                 return
 
+            if path == "/api/creator-ai/usage":
+                from creator_ai_api import handle_creator_ai_usage
+                handle_creator_ai_usage(self)
+                return
+
             if path == "/api/creator-ai/published":
 
                 from creator_ai_api import handle_list_published_creator_ais

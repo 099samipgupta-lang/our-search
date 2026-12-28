@@ -424,6 +424,41 @@ def _creator_db_get(table, params):
         raise RuntimeError("database_unavailable")
 
 
+
+def _record_creator_ai_usage(user_id, ai_id):
+    base = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    secret = os.environ.get("SUPABASE_SECRET_KEY", "")
+
+    if not base or not secret:
+        raise RuntimeError("database_not_configured")
+
+    url = base + "/rest/v1/usage_events"
+    payload = json.dumps({
+        "user_id": user_id,
+        "event_type": "creator_ai_chat",
+        "resource_id": ai_id,
+    }).encode("utf-8")
+
+    request = Request(
+        url,
+        data=payload,
+        headers={
+            "apikey": secret,
+            "Authorization": "Bearer " + secret,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal",
+        },
+        method="POST",
+    )
+
+    try:
+        with urlopen(request, timeout=15) as response:
+            if response.status not in (200, 201, 204):
+                raise RuntimeError("usage_record_failed")
+    except Exception as error:
+        raise RuntimeError("usage_record_failed") from error
+
+
 def _send_to_creator_ai(connection_data, messages):
     endpoint = connection_data.get("endpoint_url", "")
     model = connection_data.get("model", "")
@@ -570,6 +605,7 @@ def handle_creator_ai_chat(handler):
             return
 
         answer = _send_to_creator_ai(connections[0], messages)
+        _record_creator_ai_usage(user_id, ai_id)
         handler.send_json(200, {"ok": True, "response": answer})
 
     except PermissionError:
@@ -591,6 +627,39 @@ def handle_creator_ai_chat(handler):
     except Exception:
         handler.send_json(502, {
             "error": "The creator AI is temporarily unavailable."
+        })
+
+
+
+def handle_creator_ai_usage(handler):
+    try:
+        user_id = _authenticate(
+            handler.headers.get("Authorization", "")
+        )
+
+        rows = _creator_db_get("usage_events", {
+            "user_id": "eq." + user_id,
+            "event_type": "eq.creator_ai_chat",
+            "select": "created_at",
+            "order": "created_at.desc",
+            "limit": "1000",
+        })
+
+        handler.send_json(200, {
+            "ok": True,
+            "tracked_events": len(rows),
+            "events": rows,
+        })
+
+    except PermissionError:
+        handler.send_json(401, {
+            "ok": False,
+            "error": "Please sign in again.",
+        })
+    except Exception:
+        handler.send_json(502, {
+            "ok": False,
+            "error": "Could not load usage information.",
         })
 
 

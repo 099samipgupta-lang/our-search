@@ -402,6 +402,10 @@ document.querySelectorAll('[data-setting]').forEach(row => {
       window.location.href = '/plugins.html';
       return;
     }
+    if (row.dataset.setting === 'usage') {
+      window.location.href = '/usage.html';
+      return;
+    }
     event.preventDefault();
   });
 });
