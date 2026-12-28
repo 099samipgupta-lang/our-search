@@ -336,6 +336,14 @@ def handle_save_connection(handler):
         name = str(payload.get("name", "")).strip()
         description = str(payload.get("description", "")).strip()
         category = str(payload.get("category", "")).strip()
+        personalization_enabled = payload.get("personalization_enabled", False)
+        memory_enabled = payload.get("memory_enabled", False)
+        plugins_enabled = payload.get("plugins_enabled", False)
+
+        if any(type(value) is not bool for value in (
+            personalization_enabled, memory_enabled, plugins_enabled
+        )):
+            raise ValueError("invalid_capability_settings")
 
         if (
             not isinstance(token, str)
@@ -354,6 +362,9 @@ def handle_save_connection(handler):
                 "p_name": name,
                 "p_description": description,
                 "p_category": category,
+                "p_personalization_enabled": personalization_enabled,
+                "p_memory_enabled": memory_enabled,
+                "p_plugins_enabled": plugins_enabled,
             },
         )
 
@@ -585,7 +596,7 @@ def handle_creator_ai_chat(handler):
         submissions = _creator_db_get("ai_submissions", {
             "id": "eq." + ai_id,
             "status": "eq.published",
-            "select": "id",
+            "select": "id,personalization_enabled,memory_enabled,plugins_enabled",
             "limit": "1",
         })
 
@@ -606,7 +617,16 @@ def handle_creator_ai_chat(handler):
 
         answer = _send_to_creator_ai(connections[0], messages)
         _record_creator_ai_usage(user_id, ai_id)
-        handler.send_json(200, {"ok": True, "response": answer})
+        capabilities = {
+            "personalization": submissions[0].get("personalization_enabled") is True,
+            "memory": submissions[0].get("memory_enabled") is True,
+            "plugins": submissions[0].get("plugins_enabled") is True,
+        }
+        handler.send_json(200, {
+            "ok": True,
+            "response": answer,
+            "capabilities": capabilities,
+        })
 
     except PermissionError:
         handler.send_json(401, {"error": "Please sign in again."})
@@ -672,7 +692,7 @@ def handle_list_my_creator_ais(handler):
         rows = _creator_db_get(
             "ai_submissions",
             {
-                "select": "id,name,description,category,api_provider,created_at",
+                "select": "id,name,description,category,api_provider,created_at,personalization_enabled,memory_enabled,plugins_enabled",
                 "creator_id": "eq." + user_id,
                 "status": "eq.published",
                 "submission_type": "eq.api_connection",
@@ -691,6 +711,11 @@ def handle_list_my_creator_ais(handler):
                 "description": str(row.get("description", "")),
                 "category": str(row.get("category", "")),
                 "provider": str(row.get("api_provider", "")),
+                "capabilities": {
+                    "personalization": row.get("personalization_enabled") is True,
+                    "memory": row.get("memory_enabled") is True,
+                    "plugins": row.get("plugins_enabled") is True,
+                },
             })
 
         handler.send_json(200, {"ok": True, "ais": public_ais})

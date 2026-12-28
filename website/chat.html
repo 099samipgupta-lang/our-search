@@ -109,6 +109,10 @@ nav a span:first-child{font-size:21px}nav a.active{color:var(--cyan)}
     <button class="history-close" id="closeHistory" aria-label="Close history">×</button>
   </div>
   <button class="history-new" id="historyNewChat">＋ New chat</button>
+  <div id="creatorCapabilities" hidden style="padding:12px 14px;border-bottom:1px solid var(--border,#ddd);">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.08em;margin-bottom:9px;">OUR SEARCH SDK CAPABILITIES</div>
+    <div id="creatorCapabilityItems" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+  </div>
   <div id="historyList" class="history-list"></div>
   <div id="historyEmpty" class="empty"><strong>No conversations yet</strong>Your AI conversations will appear here.</div>
 </aside>
@@ -212,6 +216,47 @@ function renderPeople(){
 function makeConversationId(){
  return 'chat-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 }
+let publishedCreatorAIs=[];
+
+function renderCreatorCapabilities(){
+ const panel=$('creatorCapabilities');
+ const items=$('creatorCapabilityItems');
+ if(!panel||!items)return;
+ panel.hidden=true;
+ items.innerHTML='';
+ if(!activeChat||activeChat.type!=='ai'||activeChat.aiType!=='creator')return;
+
+ const ai=publishedCreatorAIs.find(x=>String(x.id)===String(activeChat.aiId));
+ if(!ai||!ai.capabilities)return;
+
+ const labels=[
+  ['personalization','Personalization'],
+  ['memory','Memory'],
+  ['plugins','Plugins / Integrations']
+ ];
+ const enabled=labels.filter(([key])=>ai.capabilities[key]===true);
+ if(!enabled.length)return;
+
+ items.innerHTML=enabled.map(([,label])=>
+  `<span style="font-size:12px;padding:6px 9px;border:1px solid var(--border,#ddd);border-radius:20px;">✓ ${label}</span>`
+ ).join('');
+ panel.hidden=false;
+}
+
+async function loadPublishedCreatorCapabilities(){
+ try{
+  const response=await fetch('/api/creator-ai/published');
+  if(!response.ok)return;
+  const data=await response.json();
+  if(data.ok&&Array.isArray(data.ais)){
+   publishedCreatorAIs=data.ais;
+   renderCreatorCapabilities();
+  }
+ }catch(error){
+  console.warn('Creator AI capabilities could not be loaded.',error);
+ }
+}
+
 function openAI(aiId,historyId=null,requestedName='',requestedType=''){
  $('historyToggle').classList.remove('hidden');
  let chats=readChats(), c=null, aiType='local';
@@ -237,6 +282,7 @@ function openAI(aiId,historyId=null,requestedName='',requestedType=''){
  c.aiType=aiType;
  writeChats(chats);
  activeChat={type:'ai',id:c.id,aiId:c.aiId||aiId,aiType,name:c.name,conversation:c};
+ renderCreatorCapabilities();
  $('convoName').textContent=c.name;
  $('convoType').textContent=aiType==='creator'?'CREATOR AI':'ON-DEVICE QWEN AI';
  $('convoAvatar').textContent='✦';
@@ -259,7 +305,7 @@ function showConversation(items,intro){
  $('messageInput').focus();
  $('messages').scrollTop=$('messages').scrollHeight;
 }
-$('back').addEventListener('click',()=>{$('conversation').classList.add('hidden');activeChat=null;});
+$('back').addEventListener('click',()=>{$('conversation').classList.add('hidden');activeChat=null;renderCreatorCapabilities();});
 $('peopleTab').addEventListener('click',()=>setTab('people'));
 $('aiTab').addEventListener('click',()=>setTab('ai'));
 $('search').addEventListener('input',()=>activeTab==='people'?renderPeople():renderAI());
@@ -336,6 +382,7 @@ $('composer').addEventListener('submit',async e=>{
   input.focus();
  }
 });
+loadPublishedCreatorCapabilities();
 const aiId=params.get('ai'), aiName=params.get('name');
 if(aiId){
  setTab('ai');openAI(aiId,null,aiName||'Selected AI');
