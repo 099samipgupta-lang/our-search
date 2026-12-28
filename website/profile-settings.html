@@ -324,9 +324,9 @@ footer{
       <span class="setting-name">History and data</span>
       <span class="chevron">›</span>
     </a>
-    <a class="setting-row" href="#" data-setting="ads">
-      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v-1a2 2 0 0 1 2-2h3l11-4v16L8 16H5a2 2 0 0 1-2-2v-1"/><path d="m8 16 2 5h4l-3-6"/></svg></span>
-      <span class="setting-name">Ads controls</span>
+    <a class="setting-row" href="#" data-setting="creator-sdk">
+      <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-5 4 5 4m8-8 5 4-5 4m-3-11-2 14"/></svg></span>
+      <span class="setting-name">OUR SEARCH Creator &amp; Developer SDK</span>
       <span class="chevron">›</span>
     </a>
     <a class="setting-row" href="#" data-setting="bug">
@@ -420,6 +420,12 @@ async function loadAccount() {
 
 document.querySelectorAll('[data-setting]').forEach(row => {
   row.addEventListener('click', event => {
+    if (row.dataset.setting === 'creator-sdk') {
+      event.preventDefault();
+      window.location.href = '/creator-sdk.html';
+      return;
+    }
+
     if (row.dataset.setting === 'safety') {
       window.location.href = '/safety-wellbeing.html';
       return;
