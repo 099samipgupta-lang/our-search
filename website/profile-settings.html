@@ -166,7 +166,17 @@ footer{
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
 
-</head>
+
+<style>
+.notification-switch{position:relative;display:inline-block;width:48px;height:27px;flex-shrink:0}
+.notification-switch input{opacity:0;width:0;height:0}
+.notification-slider{position:absolute;inset:0;cursor:pointer;background:#737373;border-radius:30px;transition:.2s}
+.notification-slider:before{content:"";position:absolute;width:21px;height:21px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
+.notification-switch input:checked + .notification-slider{background:#2588ed}
+.notification-switch input:checked + .notification-slider:before{transform:translateX(21px)}
+.notification-switch input:focus-visible + .notification-slider{outline:2px solid #48a9ff;outline-offset:3px}
+</style>
+\n</head>
 <body>
 <header>
   <a class="brand" href="/home1.html">OUR SEARCH</a>
@@ -258,11 +268,14 @@ footer{
       <span class="setting-name">General</span>
       <span class="chevron">›</span>
     </a>
-    <a class="setting-row" href="#" data-setting="notifications">
+    <div class="setting-row">
       <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>
       <span class="setting-name">Notifications</span>
-      <span class="chevron">›</span>
-    </a>
+      <label class="notification-switch" aria-label="Notifications">
+        <input type="checkbox" id="notificationsToggle">
+        <span class="notification-slider"></span>
+      </label>
+    </div>
     <a class="setting-row" href="#" data-setting="voice">
       <span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m5-8v12m6-15v18m5-12v6"/></svg></span>
       <span class="setting-name">Voice</span>
@@ -433,5 +446,19 @@ document.querySelectorAll('[data-setting]').forEach(row => {
 
 loadAccount();
 </script>
-</body>
+
+<script>
+(() => {
+  const toggle = document.getElementById('notificationsToggle');
+  if (!toggle) return;
+
+  const key = 'our_search_notifications_enabled';
+  toggle.checked = localStorage.getItem(key) !== 'false';
+
+  toggle.addEventListener('change', () => {
+    localStorage.setItem(key, String(toggle.checked));
+  });
+})();
+</script>
+\n</body>
 </html>
