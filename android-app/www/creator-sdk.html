@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Creator & Developer SDK | OUR SEARCH</title>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/theme.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg, #f7f8fc);
+      color: var(--text, #171923);
+    }
+    .page {
+      width: min(100% - 32px, 680px);
+      margin: 0 auto;
+      padding: 24px 0 48px;
+    }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text, inherit);
+      text-decoration: none;
+      margin-bottom: 28px;
+      font-size: 14px;
+    }
+    h1 { font-size: 25px; margin: 0 0 10px; }
+    .intro {
+      color: var(--muted, #737987);
+      line-height: 1.6;
+      font-size: 14px;
+      margin: 0 0 25px;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 25px 0 12px;
+    }
+    .capability {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 17px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 15px;
+      background: var(--card, #fff);
+    }
+    .cap-icon {
+      width: 43px;
+      height: 43px;
+      flex: 0 0 43px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: rgba(59,130,246,.10);
+      color: #3b82f6;
+      font-size: 21px;
+    }
+    .cap-info { flex: 1; min-width: 0; }
+    .cap-name { font-size: 15px; font-weight: 700; margin-bottom: 5px; }
+    .cap-description {
+      color: var(--muted, #737987);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 27px;
+      flex: 0 0 48px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .track {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      border-radius: 30px;
+      background: #a1a1aa;
+      transition: .2s;
+    }
+    .track:before {
+      content: "";
+      position: absolute;
+      width: 21px;
+      height: 21px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: .2s;
+    }
+    .switch input:checked + .track { background: #2563eb; }
+    .switch input:checked + .track:before { transform: translateX(21px); }
+    .switch input:focus-visible + .track {
+      outline: 3px solid rgba(37,99,235,.3);
+      outline-offset: 3px;
+    }
+    .state {
+      display: block;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--muted, #737987);
+    }
+    .notice {
+      margin-top: 22px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(59,130,246,.08);
+      color: var(--muted, #737987);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { color: var(--text, #f5f5f5); }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="/profile-settings.html">← Profile Settings</a>
+
+    <h1>Creator &amp; Developer SDK</h1>
+    <p class="intro">
+      Give your AI applications access to shared OUR SEARCH capabilities.
+      Choose which capabilities you want to enable for your creator AI.
+    </p>
+
+    <div class="section-title">Available capabilities</div>
+
+    <section class="capability">
+      <div class="cap-icon" aria-hidden="true">✦</div>
+      <div class="cap-info">
+        <div class="cap-name">Personalization</div>
+        <div class="cap-description">Allow your AI to adapt its experience and responses to user preferences.</div>
+        <span class="state" id="personalizationState">Disabled</span>
+      </div>
+      <label class="switch" aria-label="Enable Personalization">
+        <input type="checkbox" id="personalizationToggle">
+        <span class="track"></span>
+      </label>
+    </section>
+
+    <section class="capability">
+      <div class="cap-icon" aria-hidden="true">◉</div>
+      <div class="cap-info">
+        <div class="cap-name">Memory</div>
+        <div class="cap-description">Allow your AI to use OUR SEARCH memory to retain useful user information.</div>
+        <span class="state" id="memoryState">Disabled</span>
+      </div>
+      <label class="switch" aria-label="Enable Memory">
+        <input type="checkbox" id="memoryToggle">
+        <span class="track"></span>
+      </label>
+    </section>
+
+    <section class="capability">
+      <div class="cap-icon" aria-hidden="true">⌘</div>
+      <div class="cap-info">
+        <div class="cap-name">Plugins</div>
+        <div class="cap-description">Allow your AI to use supported integrations and external tools with user authorization.</div>
+        <span class="state" id="pluginsState">Disabled</span>
+      </div>
+      <label class="switch" aria-label="Enable Plugins">
+        <input type="checkbox" id="pluginsToggle">
+        <span class="track"></span>
+      </label>
+    </section>
+
+    <div class="notice">
+      These controls are currently a settings preview. Your choices are saved in this browser only. Developer SDK APIs, user authorization and actual capability enforcement are not connected yet.
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const key = 'our_search_creator_sdk_capabilities_v1';
+      const capabilities = ['personalization', 'memory', 'plugins'];
+      let saved = {};
+
+      try {
+        saved = JSON.parse(localStorage.getItem(key) || '{}');
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+      } catch (error) {
+        saved = {};
+      }
+
+      capabilities.forEach(name => {
+        const toggle = document.getElementById(name + 'Toggle');
+        const state = document.getElementById(name + 'State');
+        if (!toggle || !state) return;
+
+        toggle.checked = saved[name] === true;
+        state.textContent = toggle.checked ? 'Enabled' : 'Disabled';
+
+        toggle.addEventListener('change', () => {
+          saved[name] = toggle.checked;
+          localStorage.setItem(key, JSON.stringify(saved));
+          state.textContent = toggle.checked ? 'Enabled' : 'Disabled';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

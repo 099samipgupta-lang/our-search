@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<title>AI Studio — OUR SEARCH</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--panel2:#0c1422;--line:#26344b;--cyan:#56e7f5;--text:#edf5ff;--muted:#9aabc2;--green:#4ade80;--red:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#0b1220}
+.brand{font-size:18px;font-weight:800;letter-spacing:.4px}
+.brand span{color:var(--cyan)}
+nav{display:flex;gap:18px}
+a{color:var(--cyan);text-decoration:none;font-size:13px}
+main{max-width:850px;margin:30px auto;padding:0 16px 60px}
+h1{font-size:27px;margin:0 0 8px}
+.subtitle{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 25px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:18px}
+h2{font-size:17px;margin:0 0 16px}
+label{display:block;font-size:13px;color:#d8e5f6;margin:15px 0 7px}
+input,textarea,select{width:100%;background:#080f1d;border:1px solid #30415c;border-radius:9px;padding:12px;color:white;font-size:14px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan)}
+textarea{min-height:95px;resize:vertical;line-height:1.5}
+button{border:0;border-radius:9px;padding:12px 17px;font-size:13px;font-weight:700;cursor:pointer}
+.primary{background:var(--cyan);color:#06121a}
+.secondary{background:#263850;color:#e7f2ff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.help{font-size:12px;color:var(--muted);line-height:1.5;margin-top:7px}
+.status{font-size:13px;margin-top:14px;line-height:1.5;white-space:pre-wrap}
+.status.good{color:var(--green)}
+.status.bad{color:var(--red)}
+.status.info{color:var(--cyan)}
+.hidden{display:none!important}
+.item{padding:14px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item strong{display:block;font-size:14px}
+.meta{color:var(--muted);font-size:12px;margin-top:7px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:4px 9px;font-size:11px;margin-top:8px;color:var(--muted)}
+#signedOut{text-align:center;padding:28px 12px}
+.empty{color:var(--muted);font-size:13px;padding:12px 0}
+.notice{border:1px solid #36516a;background:#0b1b2a;padding:12px;border-radius:9px;color:#b9d9e7;font-size:12px;line-height:1.6;margin-top:15px}
+@media(max-width:600px){header{padding:0 14px}.brand{font-size:16px}nav{gap:12px}main{margin-top:22px}.panel{padding:16px}h1{font-size:24px}}
+</style>
+
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+
+</head>
+<body>
+
+<header>
+  <div class="brand">OUR <span>SEARCH</span></div>
+  <nav>
+    <a href="/home1.html">Home</a>
+    <a href="/profile.html">Profile</a>
+  </nav>
+</header>
+
+<main>
+  <h1>AI Studio</h1>
+  <p class="subtitle">Connect your AI to OUR SEARCH and make it discoverable to people on the platform.</p>
+
+  <section id="signedOut" class="panel hidden">
+    <h2>Sign in required</h2>
+    <p class="subtitle">Sign in to your OUR SEARCH account before connecting an AI.</p>
+  </section>
+
+  <section id="studio" class="hidden">
+    <div class="panel">
+      <h2>Connect your AI</h2>
+      <p class="subtitle">Your AI continues running on your own infrastructure. OUR SEARCH connects to it through its API.</p>
+
+      <form id="submissionForm">
+        <label for="aiName">AI name</label>
+        <input id="aiName" maxlength="80" required placeholder="Example: My Research Assistant">
+
+        <label for="description">Description</label>
+        <textarea id="description" maxlength="1000" required placeholder="Describe what your AI can do"></textarea>
+
+        <label for="category">Category</label>
+        <select id="category" required>
+          <option value="">Choose a category</option>
+          <option>General Assistant</option>
+          <option>Education</option>
+          <option>Research</option>
+          <option>Programming</option>
+          <option>Creative</option>
+          <option>Business</option>
+          <option>Science</option>
+          <option>Other</option>
+        </select>
+
+        <label for="provider">API provider</label>
+        <input id="provider" maxlength="80" required placeholder="Example: My AI Service">
+
+        <label for="endpoint">API base URL</label>
+        <input id="endpoint" type="url" maxlength="500" required placeholder="https://api.example.com/v1">
+        <div class="help">Enter the HTTPS base URL. For OpenAI-compatible APIs, OUR SEARCH will use the chat completions endpoint.</div>
+
+        <label for="apiFormat">API format</label>
+        <select id="apiFormat">
+          <option value="openai">OpenAI-compatible chat completions</option>
+        </select>
+
+        <label for="model">Model identifier</label>
+        <input id="model" maxlength="150" required placeholder="Example: my-model">
+        <div class="help">Use the model identifier expected by your API provider.</div>
+
+        <label for="authType">Authentication</label>
+        <select id="authType">
+          <option value="bearer">Bearer token</option>
+          <option value="header">Custom API-key header</option>
+          <option value="none">No authentication</option>
+        </select>
+
+        <div id="headerNameWrap" class="hidden">
+          <label for="headerName">API-key header name</label>
+          <input id="headerName" maxlength="100" placeholder="Example: x-api-key">
+        </div>
+
+        <div id="apiKeyWrap">
+          <label for="apiKey">API key</label>
+          <input id="apiKey" type="password" maxlength="2000" autocomplete="new-password" placeholder="Enter your API key">
+          <div class="help">Your key is sent to our server for connection testing. It should never be placed in a public profile or browser storage.</div>
+        </div>
+
+        <fieldset class="notice" style="margin:16px 0">
+          <legend><strong>OUR SEARCH Creator &amp; Developer SDK</strong></legend>
+          <p>Choose which shared capabilities this AI can use.</p>
+          <label><input type="checkbox" id="personalizationEnabled"> Personalization</label>
+          <div class="help">Adapt responses using user-authorized preferences.</div>
+          <label><input type="checkbox" id="memoryEnabled"> Memory</label>
+          <div class="help">Use the OUR SEARCH memory system when available.</div>
+          <label><input type="checkbox" id="pluginsEnabled"> Plugins</label>
+          <div class="help">Use supported integrations with user authorization.</div>
+        </fieldset>
+
+        <div class="notice">
+          Connection testing and saving require the OUR SEARCH backend API. Your AI credentials must be stored securely on the server, not in public browser data.
+        </div>
+
+        <div class="actions">
+          <button type="button" class="secondary" id="testButton">Test connection</button>
+          <button type="submit" class="primary" id="saveButton" disabled>Save AI connection</button>
+        </div>
+
+        <div id="formStatus" class="status" role="status"></div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2>My AI submissions</h2>
+      <div id="mySubmissions"><div class="empty">Loading your submissions...</div></div>
+      <button type="button" class="secondary" id="refreshButton">Refresh</button>
+    </div>
+  </section>
+</main>
+
+<script src="/account-manager.js"></script>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://rxhyxmfayalrjmicsomm.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI";
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: window.ourSearchAuthStorageKey(), persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+const signedOut = document.getElementById("signedOut");
+const studio = document.getElementById("studio");
+const form = document.getElementById("submissionForm");
+const statusBox = document.getElementById("formStatus");
+const testButton = document.getElementById("testButton");
+const saveButton = document.getElementById("saveButton");
+const apiKeyInput = document.getElementById("apiKey");
+const authType = document.getElementById("authType");
+const headerNameWrap = document.getElementById("headerNameWrap");
+const apiKeyWrap = document.getElementById("apiKeyWrap");
+
+let currentSession = null;
+let stagedTestToken = null;
+let testedConfiguration = null;
+
+function setStatus(message, type = "info") {
+  statusBox.textContent = message;
+  statusBox.className = "status " + type;
+}
+
+function invalidateTest() {
+  stagedTestToken = null;
+  testedConfiguration = null;
+  saveButton.disabled = true;
+}
+
+function getConfiguration() {
+  return {
+    provider: document.getElementById("provider").value.trim(),
+    endpoint_url: document.getElementById("endpoint").value.trim(),
+    api_format: document.getElementById("apiFormat").value,
+    model: document.getElementById("model").value.trim(),
+    auth_type: authType.value,
+    api_key: authType.value === "none" ? "" : apiKeyInput.value,
+    header_name: authType.value === "header"
+      ? document.getElementById("headerName").value.trim()
+      : ""
+  };
+}
+
+function configurationFingerprint(config) {
+  return JSON.stringify({
+    provider: config.provider,
+    endpoint_url: config.endpoint_url,
+    api_format: config.api_format,
+    model: config.model,
+    auth_type: config.auth_type,
+    header_name: config.header_name
+  });
+}
+
+async function getAccessToken() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  const session = data.session;
+  if (!session?.access_token) throw new Error("Your session has expired. Please sign in again.");
+  return session.access_token;
+}
+
+async function backendRequest(path, payload) {
+  const token = await getAccessToken();
+  const response = await fetch(path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token
+    },
+    body: JSON.stringify(payload)
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok === false) {
+    throw new Error(result.error || result.message || ("Request failed (" + response.status + ")"));
+  }
+  return result;
+}
+
+async function loadSubmissions() {
+  const container = document.getElementById("mySubmissions");
+  container.innerHTML = '<div class="empty">Loading...</div>';
+
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    container.innerHTML = '<div class="empty">Please sign in to view submissions.</div>';
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from("ai_submissions")
+    .select("id,name,submission_type,status,review_note,created_at")
+    .eq("creator_id", userData.user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    container.textContent = "Could not load submissions: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.innerHTML = '<div class="empty">You have not submitted an AI yet.</div>';
+    return;
+  }
+
+  container.replaceChildren();
+  for (const item of data) {
+    const row = document.createElement("div");
+    row.className = "item";
+
+    const name = document.createElement("strong");
+    name.textContent = item.name || "Unnamed AI";
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = (item.submission_type || "AI") + " · " +
+      (item.created_at ? new Date(item.created_at).toLocaleDateString() : "");
+
+    const pill = document.createElement("span");
+    pill.className = "pill";
+    pill.textContent = item.status || "unknown";
+
+    row.append(name, meta, pill);
+
+    if (item.review_note) {
+      const note = document.createElement("div");
+      note.className = "meta";
+      note.textContent = item.review_note;
+      row.append(note);
+    }
+
+    container.append(row);
+  }
+}
+
+async function startStudio(session) {
+  currentSession = session;
+  signedOut.classList.add("hidden");
+  studio.classList.remove("hidden");
+  await loadSubmissions();
+}
+
+async function updateAuth() {
+  const { data } = await supabase.auth.getSession();
+  if (data.session) {
+    await startStudio(data.session);
+  } else {
+    currentSession = null;
+    studio.classList.add("hidden");
+    signedOut.classList.remove("hidden");
+  }
+}
+
+authType.addEventListener("change", () => {
+  headerNameWrap.classList.toggle("hidden", authType.value !== "header");
+  apiKeyWrap.classList.toggle("hidden", authType.value === "none");
+  invalidateTest();
+});
+
+for (const id of ["provider", "endpoint", "apiFormat", "model", "authType", "headerName", "apiKey"]) {
+  document.getElementById(id).addEventListener("input", invalidateTest);
+  document.getElementById(id).addEventListener("change", invalidateTest);
+}
+
+testButton.addEventListener("click", async () => {
+  invalidateTest();
+
+  const config = getConfiguration();
+  if (!config.provider || !config.endpoint_url || !config.model) {
+    setStatus("Please complete the provider, API URL, and model fields.", "bad");
+    return;
+  }
+
+  if (config.auth_type !== "none" && !config.api_key) {
+    setStatus("Please enter your API key.", "bad");
+    return;
+  }
+
+  if (config.auth_type === "header" && !config.header_name) {
+    setStatus("Please enter your custom API-key header name.", "bad");
+    return;
+  }
+
+  testButton.disabled = true;
+  saveButton.disabled = true;
+  setStatus("Testing your AI connection...", "info");
+
+  try {
+    const result = await backendRequest("/api/creator-ai/test-connection", config);
+
+    if (!result.test_token) {
+      throw new Error("The server did not return a connection test token.");
+    }
+
+    stagedTestToken = result.test_token;
+    testedConfiguration = configurationFingerprint(config);
+    apiKeyInput.value = "";
+    setStatus(result.message || "Connection successful. You can now save your AI connection.", "good");
+    saveButton.disabled = false;
+  } catch (error) {
+    setStatus("Connection test failed: " + error.message, "bad");
+  } finally {
+    testButton.disabled = false;
+  }
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!stagedTestToken) {
+    setStatus("Test your API connection before saving.", "bad");
+    return;
+  }
+
+  const name = document.getElementById("aiName").value.trim();
+  const description = document.getElementById("description").value.trim();
+  const category = document.getElementById("category").value;
+
+  if (!name || !description || !category) {
+    setStatus("Please complete the AI name, description, and category.", "bad");
+    return;
+  }
+
+  saveButton.disabled = true;
+  setStatus("Saving your AI connection...", "info");
+
+  try {
+    const result = await backendRequest("/api/creator-ai/save-connection", {
+      test_token: stagedTestToken,
+      name,
+      description,
+      category,
+      personalization_enabled: document.getElementById("personalizationEnabled").checked,
+      memory_enabled: document.getElementById("memoryEnabled").checked,
+      plugins_enabled: document.getElementById("pluginsEnabled").checked
+    });
+
+    stagedTestToken = null;
+    testedConfiguration = null;
+    setStatus(result.message || "Your AI connection has been saved.", "good");
+    form.reset();
+    headerNameWrap.classList.add("hidden");
+    apiKeyWrap.classList.remove("hidden");
+    invalidateTest();
+    await loadSubmissions();
+  } catch (error) {
+    setStatus("Could not save connection: " + error.message, "bad");
+    saveButton.disabled = false;
+  }
+});
+
+document.getElementById("refreshButton").addEventListener("click", loadSubmissions);
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (session) {
+    startStudio(session);
+  } else {
+    currentSession = null;
+    studio.classList.add("hidden");
+    signedOut.classList.remove("hidden");
+  }
+});
+
+updateAuth();
+</script>
+</body>
+</html>

@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>Plugins — OUR SEARCH</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#080b14;
+  --panel:#111725;
+  --line:#273247;
+  --text:#f4f7ff;
+  --muted:#9aa8bd;
+  --accent:#4385ff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+}
+header{
+  height:66px;
+  padding:0 22px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--line);
+}
+.brand{font-size:17px;font-weight:750;letter-spacing:1px}
+.back{color:#b9c7dc;text-decoration:none;font-size:14px}
+main{
+  width:min(100% - 36px,850px);
+  margin:35px auto 70px;
+}
+h1{font-size:27px;margin:0 0 9px}
+.subtitle{color:var(--muted);font-size:14px;line-height:1.6}
+.tabs{
+  display:flex;
+  gap:25px;
+  border-bottom:1px solid var(--line);
+  margin-top:30px;
+}
+.tab{
+  background:none;
+  border:0;
+  color:var(--muted);
+  padding:13px 2px;
+  font-size:14px;
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+}
+.tab.active{
+  color:var(--text);
+  border-bottom-color:var(--accent);
+}
+.search{
+  width:100%;
+  margin:22px 0;
+  background:var(--panel);
+  border:1px solid var(--line);
+  color:var(--text);
+  border-radius:11px;
+  padding:14px 16px;
+  outline:none;
+  font-size:14px;
+}
+.search:focus{border-color:var(--accent)}
+.section-title{
+  font-size:14px;
+  font-weight:650;
+  margin:25px 0 13px;
+}
+.app-list{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:13px;
+}
+.app{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:16px;
+  min-width:0;
+}
+.app-icon{
+  width:45px;
+  height:45px;
+  flex-shrink:0;
+  border-radius:11px;
+  display:grid;
+  place-items:center;
+  background:#ffffff;
+  overflow:hidden;
+}
+.app-icon img{
+  width:29px;
+  height:29px;
+  object-fit:contain;
+}
+.app-info{flex:1;min-width:0}
+.app-name{font-size:14px;font-weight:650}
+.app-description{
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.5;
+  margin-top:5px;
+}
+.app-action{
+  border:1px solid #34445e;
+  background:#1a2639;
+  color:#dce8ff;
+  border-radius:8px;
+  padding:8px 11px;
+  font-size:12px;
+  cursor:pointer;
+  flex-shrink:0;
+}
+.app-action.connected{
+  background:#162a24;
+  color:#8cdbb1;
+  border-color:#28543e;
+}
+.empty{
+  grid-column:1/-1;
+  color:var(--muted);
+  text-align:center;
+  padding:35px 10px;
+  font-size:14px;
+}
+.notice{
+  margin-top:25px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+}
+@media(max-width:600px){
+  .app-list{grid-template-columns:1fr}
+  main{margin-top:28px}
+  header{padding:0 17px}
+}
+
+.github-repository-file{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:12px;
+  margin:8px 0;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+#githubCodeReader{
+  margin-top:18px;
+  padding:16px;
+  background:#0c1220;
+  border:1px solid var(--line);
+  border-radius:13px;
+}
+#githubCodeReaderTitle{
+  font-size:19px;
+  overflow-wrap:anywhere;
+}
+#githubCodeReaderPath{
+  color:var(--muted);
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+#githubCodeReaderContent{
+  max-height:70vh;
+  overflow:auto;
+  padding:17px;
+  background:#070b13;
+  border:1px solid var(--line);
+  border-radius:10px;
+  font-size:13px;
+  line-height:1.65;
+  tab-size:4;
+  white-space:pre;
+}
+#githubCodeReaderContent code{
+  font-family:Consolas,Monaco,monospace;
+}
+\n</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-markup.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-css.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-markdown.min.js"></script>
+\n
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+
+</head>
+<body>
+<header>
+  <div class="brand">OUR SEARCH</div>
+  <a class="back" href="/profile-settings.html">← Settings</a>
+</header>
+
+<main>
+  <h1>Plugins</h1>
+  <div class="subtitle">
+    Connect your favorite apps to extend what OUR SEARCH can do.
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="discoverTab">Discover</button>
+    <button class="tab" id="connectedTab">Connected</button>
+  </div>
+
+  <input
+    class="search"
+    id="appSearch"
+    type="search"
+    placeholder="Search apps..."
+    autocomplete="off"
+  >
+
+  <div class="section-title" id="sectionTitle">Available apps</div>
+  <div class="app-list" id="appList">
+
+    <article class="app" data-name="gmail google email">
+      <div class="app-icon"><img src="https://cdn.simpleicons.org/gmail/EA4335" alt="Gmail logo"></div>
+      <div class="app-info">
+        <div class="app-name">Gmail</div>
+        <div class="app-description">Gmail integration is currently under development. We'll let you know when it's ready.</div>
+      </div>
+      <button class="app-action" data-app="gmail" disabled>Coming Soon</button>
+    </article>
+
+    <article class="app" data-name="github development code repositories">
+      <div class="app-icon"><img src="https://cdn.simpleicons.org/github/181717" alt="GitHub logo"></div>
+      <div class="app-info">
+        <div class="app-name">GitHub</div>
+        <div class="app-description">Connect repositories and development workflows.</div>
+      </div>
+      <button class="app-action" data-app="github">Connect</button>
+    </article>
+
+    <section id="githubRepositories" hidden>
+      <div class="app-name">GitHub repositories</div>
+      <p class="app-description">View your public repositories connected to OUR SEARCH.</p>
+      <button class="app-action" id="loadGitHubRepositories" type="button">
+        View repositories
+      </button>
+      <div id="githubRepositoryList"></div>
+      <section id="githubRepositoryDetails" hidden>
+        <button type="button" id="closeRepositoryDetails">← Back to repositories</button>
+        <div id="githubRepositoryDetailsContent"></div>
+  <section id="githubRepositoryFiles" hidden>
+    <h3>Repository File Explorer</h3>
+    <p id="githubRepositoryFilePath">Repository root</p>
+    <button type="button" id="githubRepositoryFileUp" hidden>
+      ← Up one folder
+    </button>
+    <div id="githubRepositoryFileList"></div>
+  </section>
+
+  <section id="githubCodeReader" hidden>
+    <button type="button" id="githubCodeReaderBack">
+      ← Back to File Explorer
+    </button>
+    <h3 id="githubCodeReaderTitle">Code Reader</h3>
+    <p id="githubCodeReaderPath"></p>
+    <button type="button" id="githubCodeReaderCopy">
+      Copy code
+    </button>
+    <pre id="githubCodeReaderContent"><code id="githubCodeReaderCode"></code></pre>
+  </section>
+      </section>
+    </section>
+
+    <article class="app" data-name="google calendar schedule events">
+      <div class="app-icon"><img src="https://cdn.simpleicons.org/googlecalendar/4285F4" alt="Google Calendar logo"></div>
+      <div class="app-info">
+        <div class="app-name">Google Calendar</div>
+        <div class="app-description">Connect calendars and manage your schedule.</div>
+      </div>
+      <button class="app-action" data-app="calendar">Connect</button>
+    </article>
+
+  </div>
+
+  <div class="notice">
+    App connections will require secure authorization and your permission.
+    You control which services OUR SEARCH can access.
+  </div>
+</main>
+
+<script src="/account-manager.js"></script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://rxhyxmfayalrjmicsomm.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI';
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: window.ourSearchAuthStorageKey(), persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+const apps = document.querySelectorAll('.app');
+const discoverTab = document.getElementById('discoverTab');
+const connectedTab = document.getElementById('connectedTab');
+const appSearch = document.getElementById('appSearch');
+const appList = document.getElementById('appList');
+const sectionTitle = document.getElementById('sectionTitle');
+
+let currentTab = 'discover';
+let githubConnected = false;
+let gmailConnected = false;
+
+const status = document.createElement('div');
+status.id = 'pluginStatus';
+status.setAttribute('role', 'status');
+status.style.cssText =
+  'display:none;margin:18px 0;padding:12px 14px;border:1px solid #273247;border-radius:10px;color:#cbd5e1;font-size:14px;';
+document.querySelector('main').insertBefore(
+  status,
+  document.querySelector('.tabs')
+);
+
+function showStatus(message, error = false) {
+  status.textContent = message;
+  status.style.display = 'block';
+  status.style.color = error ? '#fca5a5' : '#cbd5e1';
+}
+
+function renderApps() {
+  const query = appSearch.value.trim().toLowerCase();
+  let visible = 0;
+
+  apps.forEach(app => {
+    const button = app.querySelector('.app-action');
+    const connected = button.dataset.connected === 'true';
+    const matchesSearch = app.dataset.name.includes(query);
+    const matchesTab = currentTab === 'discover' || connected;
+    const show = matchesSearch && matchesTab;
+
+    app.style.display = show ? 'flex' : 'none';
+    if (show) visible++;
+  });
+
+  sectionTitle.textContent =
+    currentTab === 'discover' ? 'Available apps' : 'Connected apps';
+
+  let empty = document.getElementById('emptyMessage');
+
+  if (!visible) {
+    if (!empty) {
+      empty = document.createElement('div');
+      empty.id = 'emptyMessage';
+      empty.className = 'empty';
+      appList.appendChild(empty);
+    }
+
+    empty.textContent = currentTab === 'connected'
+      ? 'You have no connected apps yet.'
+      : 'No apps found.';
+  } else if (empty) {
+    empty.remove();
+  }
+}
+
+function setGitHubConnection(connection) {
+  githubConnected = Boolean(connection);
+
+  const card = document.querySelector('[data-app="github"]');
+  if (!card) return;
+
+  const button = card.closest('.app').querySelector('.app-action');
+  const description = card.closest('.app').querySelector('.app-description');
+
+  button.dataset.connected = githubConnected ? 'true' : 'false';
+  button.textContent = githubConnected ? 'Disconnect' : 'Connect';
+
+  description.textContent = githubConnected
+    ? 'Connected as @' + connection.provider_username
+    : 'Connect repositories and development workflows.';
+
+  const repositoryViewer = document.getElementById('githubRepositories');
+  if (repositoryViewer) {
+    repositoryViewer.hidden = !githubConnected;
+  }
+
+  renderApps();
+}
+
+function setGmailConnection(connection) {
+  gmailConnected = false;
+
+  const card = document.querySelector('[data-app="gmail"]');
+  if (!card) return;
+
+  const app = card.closest('.app');
+  const button = app.querySelector('.app-action');
+  const description = app.querySelector('.app-description');
+
+  button.disabled = true;
+  button.dataset.connected = 'false';
+  button.textContent = 'Coming Soon';
+
+  description.textContent =
+    "Gmail integration is currently under development. We'll let you know when it's ready.";
+
+  renderApps();
+}
+
+async function getSession() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+
+  if (!data.session?.access_token) {
+    throw new Error('Please sign in to OUR SEARCH first.');
+  }
+
+  return data.session;
+}
+
+async function loadConnections() {
+  try {
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/connections', {
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Could not load connections.');
+    }
+
+    setGitHubConnection(result.connection);
+  } catch (error) {
+    setGitHubConnection(null);
+    showStatus(error.message, true);
+  }
+}
+
+function loadGmailConnection() {
+  setGmailConnection(null);
+}
+
+async function connectGitHub(button) {
+  try {
+    button.disabled = true;
+    showStatus('Preparing secure GitHub authorization...');
+
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/github/connect', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.authorization_url) {
+      throw new Error(result.error || 'Could not start GitHub authorization.');
+    }
+
+    window.location.assign(result.authorization_url);
+  } catch (error) {
+    showStatus(error.message, true);
+    button.disabled = false;
+  }
+}
+
+async function connectGmail(button) {
+  try {
+    button.disabled = true;
+    showStatus('Preparing secure Gmail authorization...');
+
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/gmail/connect', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.authorization_url) {
+      throw new Error(result.error || 'Could not start Gmail authorization.');
+    }
+
+    window.location.assign(result.authorization_url);
+  } catch (error) {
+    showStatus(error.message, true);
+    button.disabled = false;
+  }
+}
+
+async function disconnectGmail(button) {
+  try {
+    if (!confirm('Disconnect your Gmail account from OUR SEARCH?')) return;
+
+    button.disabled = true;
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/gmail/disconnect', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.disconnected) {
+      throw new Error(result.error || 'Could not disconnect Gmail.');
+    }
+
+    setGmailConnection(null);
+    showStatus('Gmail has been disconnected.');
+  } catch (error) {
+    showStatus(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function disconnectGitHub(button) {
+  try {
+    if (!confirm('Disconnect your GitHub account from OUR SEARCH?')) return;
+
+    button.disabled = true;
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/github/disconnect', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.disconnected) {
+      throw new Error(result.error || 'Could not disconnect GitHub.');
+    }
+
+    setGitHubConnection(null);
+    showStatus('GitHub has been disconnected.');
+  } catch (error) {
+    showStatus(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+
+
+let activeGitHubRepositoryName = '';
+let activeGitHubRepositoryPath = '';
+
+async function openGitHubRepositoryFile(repoName, filePath) {
+  const reader = document.getElementById('githubCodeReader');
+  const files = document.getElementById('githubRepositoryFiles');
+  const title = document.getElementById('githubCodeReaderTitle');
+  const pathLabel = document.getElementById('githubCodeReaderPath');
+  const code = document.getElementById('githubCodeReaderCode');
+
+  files.hidden = true;
+  reader.hidden = false;
+  title.textContent = 'Loading file...';
+  pathLabel.textContent = filePath;
+  code.textContent = '';
+
+  try {
+    const session = await getSession();
+
+    const response = await fetch(
+      '/api/plugins/github/repository-file?name='
+        + encodeURIComponent(repoName)
+        + '&path=' + encodeURIComponent(filePath),
+      {
+        headers: {
+          Authorization: 'Bearer ' + session.access_token
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || typeof result.content !== 'string') {
+      throw new Error(result.error || 'Could not open this file.');
+    }
+
+    title.textContent = result.name || 'Code Reader';
+    pathLabel.textContent = result.repository + ' / ' + result.path;
+
+    const extension = (result.name || '').split('.').pop().toLowerCase();
+
+    const languageMap = {
+      py: 'python',
+      js: 'javascript',
+      mjs: 'javascript',
+      cjs: 'javascript',
+      html: 'markup',
+      htm: 'markup',
+      xml: 'markup',
+      svg: 'markup',
+      css: 'css',
+      json: 'json',
+      md: 'markdown'
+    };
+
+    const language = languageMap[extension] || 'none';
+
+    code.textContent = result.content;
+    code.className = language === 'none' ? '' : 'language-' + language;
+
+    if (window.Prism && language !== 'none') {
+      window.Prism.highlightElement(code);
+    }
+  } catch (error) {
+    title.textContent = 'Unable to open file';
+    code.textContent = error.message;
+    showStatus(error.message, true);
+  }
+}
+
+document.getElementById('githubCodeReaderBack').addEventListener('click', () => {
+  document.getElementById('githubCodeReader').hidden = true;
+  document.getElementById('githubRepositoryFiles').hidden = false;
+});
+
+document.getElementById('githubCodeReaderCopy').addEventListener('click', async () => {
+  const code = document.getElementById('githubCodeReaderCode');
+
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    showStatus('Code copied successfully.');
+  } catch (_) {
+    showStatus('Could not copy code. Check clipboard permissions.', true);
+  }
+});
+
+async function loadGitHubRepositoryFiles(repoName, folderPath = '') {
+  const panel = document.getElementById('githubRepositoryFiles');
+  const list = document.getElementById('githubRepositoryFileList');
+  const pathLabel = document.getElementById('githubRepositoryFilePath');
+  const upButton = document.getElementById('githubRepositoryFileUp');
+
+  activeGitHubRepositoryName = repoName;
+  activeGitHubRepositoryPath = folderPath;
+
+  panel.hidden = false;
+  list.textContent = 'Loading files...';
+  pathLabel.textContent = folderPath || 'Repository root';
+
+  const parts = folderPath.split('/').filter(Boolean);
+  upButton.hidden = parts.length === 0;
+
+  try {
+    const session = await getSession();
+    const url = '/api/plugins/github/repository-contents?name='
+      + encodeURIComponent(repoName)
+      + '&path=' + encodeURIComponent(folderPath);
+
+    const response = await fetch(url, {
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !Array.isArray(result.items)) {
+      throw new Error(result.error || 'Could not load repository files.');
+    }
+
+    list.replaceChildren();
+
+    if (!result.items.length) {
+      list.textContent = 'This folder is empty.';
+      return;
+    }
+
+    for (const item of result.items) {
+      const row = document.createElement('div');
+      row.className = 'github-repository-file';
+
+      const label = document.createElement('span');
+      label.textContent = (item.type === 'dir' ? '📁 ' : '📄 ')
+        + (item.name || 'Unnamed');
+
+      row.append(label);
+
+      if (item.type === 'dir' && typeof item.path === 'string') {
+        const openButton = document.createElement('button');
+        openButton.type = 'button';
+        openButton.className = 'app-action';
+        openButton.textContent = 'Open folder';
+        openButton.addEventListener('click', () => {
+          loadGitHubRepositoryFiles(repoName, item.path);
+        });
+        row.append(openButton);
+      } else {
+        const size = document.createElement('span');
+        size.textContent = ' ' + Number(item.size || 0).toLocaleString() + ' bytes';
+        row.append(size);
+
+        const viewCode = document.createElement('button');
+        viewCode.type = 'button';
+        viewCode.className = 'app-action';
+        viewCode.textContent = 'View code';
+        viewCode.addEventListener('click', () => {
+          openGitHubRepositoryFile(repoName, item.path);
+        });
+        row.append(viewCode);
+
+        if (typeof item.html_url === 'string') {
+          try {
+            const fileUrl = new URL(item.html_url);
+            if (fileUrl.protocol === 'https:' && fileUrl.hostname === 'github.com') {
+              const link = document.createElement('a');
+              link.href = fileUrl.href;
+              link.textContent = ' View on GitHub';
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              row.append(link);
+            }
+          } catch (_) {}
+        }
+      }
+
+      list.append(row);
+    }
+  } catch (error) {
+    list.textContent = error.message;
+    showStatus(error.message, true);
+  }
+}
+
+document.getElementById('githubRepositoryFileUp').addEventListener('click', () => {
+  const parts = activeGitHubRepositoryPath.split('/').filter(Boolean);
+  parts.pop();
+  loadGitHubRepositoryFiles(activeGitHubRepositoryName, parts.join('/'));
+});
+
+async function openGitHubRepositoryDetails(repoName) {
+  const viewer = document.getElementById('githubRepositoryDetails');
+  const content = document.getElementById('githubRepositoryDetailsContent');
+  const list = document.getElementById('githubRepositoryList');
+
+  viewer.hidden = false;
+  list.hidden = true;
+  content.textContent = 'Loading repository details...';
+
+  try {
+    const session = await getSession();
+
+    const response = await fetch(
+      '/api/plugins/github/repository-details?name=' + encodeURIComponent(repoName),
+      {
+        headers: {
+          Authorization: 'Bearer ' + session.access_token
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.repository) {
+      throw new Error(result.error || 'Could not load repository details.');
+    }
+
+    const repo = result.repository;
+    content.replaceChildren();
+
+    const heading = document.createElement('h2');
+    heading.textContent = repo.full_name || repo.name;
+
+    const description = document.createElement('p');
+    description.textContent = repo.description || 'No description provided.';
+
+    const fields = [
+      ['Owner', repo.full_name?.split('/')[0] || 'Unknown'],
+      ['Visibility', repo.visibility || 'Unknown'],
+      ['Language', repo.language || 'Not specified'],
+      ['Default branch', repo.default_branch || 'Not specified'],
+      ['Stars', repo.stargazers_count ?? 0],
+      ['Watchers', repo.watchers_count ?? 0],
+      ['Forks', repo.forks_count ?? 0],
+      ['Open issues', repo.open_issues_count ?? 0],
+      ['License', repo.license || 'Not specified'],
+      ['Created', repo.created_at || 'Not available'],
+      ['Last updated', repo.updated_at || 'Not available'],
+      ['Last pushed', repo.pushed_at || 'Not available']
+    ];
+
+    content.append(heading, description);
+
+    for (const [label, value] of fields) {
+      const row = document.createElement('p');
+      const strong = document.createElement('strong');
+      strong.textContent = label + ': ';
+      row.append(strong, document.createTextNode(String(value)));
+      content.append(row);
+    }
+
+    if (Array.isArray(repo.topics) && repo.topics.length) {
+      const topics = document.createElement('p');
+      topics.textContent = 'Topics: ' + repo.topics.join(', ');
+      content.append(topics);
+    }
+
+    if (typeof repo.html_url === 'string') {
+      try {
+        const url = new URL(repo.html_url);
+        if (url.protocol === 'https:' && url.hostname === 'github.com') {
+          const link = document.createElement('a');
+          link.href = url.href;
+          link.textContent = 'Open on GitHub';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          content.append(link);
+        }
+      } catch (_) {}
+    }
+
+    const browseButton = document.createElement('button');
+    browseButton.type = 'button';
+    browseButton.className = 'app-action';
+    browseButton.textContent = 'Browse repository files';
+    browseButton.addEventListener('click', () => {
+      loadGitHubRepositoryFiles(repo.name, '');
+    });
+    content.append(browseButton);
+
+  } catch (error) {
+    content.textContent = error.message;
+    showStatus(error.message, true);
+  }
+}
+
+document.getElementById('closeRepositoryDetails').addEventListener('click', () => {
+  document.getElementById('githubRepositoryDetails').hidden = true;
+  document.getElementById('githubRepositoryList').hidden = false;
+});
+
+async function loadGitHubRepositories(button) {
+  const list = document.getElementById('githubRepositoryList');
+
+  try {
+    button.disabled = true;
+    button.textContent = 'Loading repositories...';
+    list.textContent = 'Fetching your public repositories...';
+
+    const session = await getSession();
+
+    const response = await fetch('/api/plugins/github/repositories', {
+      headers: {
+        Authorization: 'Bearer ' + session.access_token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Could not load repositories.');
+    }
+
+    list.replaceChildren();
+
+    if (!Array.isArray(result.repositories) || result.repositories.length === 0) {
+      list.textContent = 'No public repositories found for this account.';
+      return;
+    }
+
+    for (const repo of result.repositories) {
+      const card = document.createElement('article');
+      card.className = 'github-repo';
+
+      const heading = document.createElement('h3');
+      heading.textContent = repo.name || 'Untitled repository';
+
+      const description = document.createElement('p');
+      description.textContent = repo.description || 'No description provided.';
+
+      const details = document.createElement('p');
+      details.textContent =
+        (repo.language || 'Language not specified') +
+        ' · ★ ' + (repo.stargazers_count ?? 0);
+
+      card.append(heading, description, details);
+
+      const viewDetails = document.createElement('button');
+      viewDetails.type = 'button';
+      viewDetails.className = 'app-action';
+      viewDetails.textContent = 'View details';
+      viewDetails.addEventListener('click', () => {
+        openGitHubRepositoryDetails(repo.name);
+      });
+      card.append(viewDetails);
+
+      if (typeof repo.html_url === 'string') {
+        try {
+          const url = new URL(repo.html_url);
+
+          if (url.protocol === 'https:' && url.hostname === 'github.com') {
+            const link = document.createElement('a');
+            link.href = url.href;
+            link.textContent = 'Open on GitHub';
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            card.append(link);
+          }
+        } catch (_) {
+          // Ignore invalid repository URLs.
+        }
+      }
+
+      list.append(card);
+    }
+
+    button.textContent = 'Refresh repositories';
+    showStatus('Loaded ' + result.repositories.length + ' public repositories.');
+  } catch (error) {
+    list.textContent = error.message;
+    button.textContent = 'Try again';
+    showStatus(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+const repositoryButton = document.getElementById('loadGitHubRepositories');
+
+repositoryButton.addEventListener('click', () => {
+  loadGitHubRepositories(repositoryButton);
+});
+
+discoverTab.addEventListener('click', () => {
+  currentTab = 'discover';
+  discoverTab.classList.add('active');
+  connectedTab.classList.remove('active');
+  renderApps();
+});
+
+connectedTab.addEventListener('click', () => {
+  currentTab = 'connected';
+  connectedTab.classList.add('active');
+  discoverTab.classList.remove('active');
+  renderApps();
+});
+
+appSearch.addEventListener('input', renderApps);
+
+document.querySelectorAll('.app-action').forEach(button => {
+  button.addEventListener('click', () => {
+    const app = button.dataset.app;
+
+    if (app === 'github') {
+      if (githubConnected) {
+        disconnectGitHub(button);
+      } else {
+        connectGitHub(button);
+      }
+      return;
+    }
+
+    if (app === 'gmail') {
+      if (gmailConnected) {
+        disconnectGmail(button);
+      } else {
+        connectGmail(button);
+      }
+      return;
+    }
+
+    showStatus('Google Calendar integration is not available yet.');
+  });
+});
+
+const params = new URLSearchParams(window.location.search);
+const githubResult = params.get('github');
+const gmailResult = params.get('gmail');
+
+if (githubResult === 'connected') {
+  showStatus('GitHub authorization successful. Your account is connected.');
+} else if (githubResult === 'error') {
+  showStatus('GitHub authorization failed. Please try again.', true);
+} else if (githubResult === 'cancelled') {
+  showStatus('GitHub authorization was cancelled.');
+}
+
+if (gmailResult === 'connected') {
+  showStatus('Gmail authorization successful. Your account is connected.');
+} else if (gmailResult === 'error') {
+  showStatus('Gmail authorization failed. Please check your Google OAuth configuration.', true);
+}
+
+if (githubResult || gmailResult) {
+  window.history.replaceState({}, document.title, '/plugins.html');
+}
+
+renderApps();
+loadConnections();
+loadGmailConnection();
+</script>
+</body>
+</html>

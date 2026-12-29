@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <title>OUR SEARCH — Discover AI</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    :root {
+      --feed-bg: #07111f;
+      --feed-card: #101d30;
+      --feed-border: rgba(255,255,255,.09);
+      --feed-text: #f4f8ff;
+      --feed-muted: #9eabc0;
+      --feed-blue: #48c7ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0 0 88px;
+      min-height: 100vh;
+      background: var(--feed-bg);
+      color: var(--feed-text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .feed-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 18px;
+      background: rgba(7,17,31,.94);
+      border-bottom: 1px solid var(--feed-border);
+      backdrop-filter: blur(18px);
+    }
+
+    .feed-brand {
+      font-size: 21px;
+      font-weight: 850;
+      letter-spacing: -1px;
+    }
+
+    .feed-brand span { color: var(--feed-blue); }
+
+    .feed-header-actions { display: flex; gap: 9px; position: relative; }
+
+    .home-menu {
+      position: absolute;
+      top: 49px;
+      right: 0;
+      width: 210px;
+      padding: 7px;
+      background: #111725;
+      border: 1px solid var(--feed-border);
+      border-radius: 13px;
+      box-shadow: 0 12px 35px #0008;
+      z-index: 1000;
+    }
+
+    .home-menu[hidden] { display: none; }
+
+    .home-menu button {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 13px 12px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: white;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .home-menu button:hover { background: #263248; }
+    .home-menu-icon { width: 20px; text-align: center; }
+
+    .round-action {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--feed-border);
+      border-radius: 50%;
+      color: white;
+      background: #14243a;
+      font-size: 19px;
+    }
+
+    .feed-container {
+      width: min(100%, 760px);
+      margin: 0 auto;
+    }
+
+    .feed-intro { padding: 25px 18px 12px; }
+
+    .eyebrow {
+      color: var(--feed-blue);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .feed-intro h1 {
+      margin: 8px 0;
+      font-size: clamp(27px, 6vw, 37px);
+      letter-spacing: -1.5px;
+      line-height: 1.12;
+    }
+
+    .feed-intro p {
+      margin: 0;
+      color: var(--feed-muted);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .feed-search {
+      display: flex;
+      gap: 10px;
+      margin: 17px 18px;
+      padding: 0 14px;
+      min-height: 49px;
+      align-items: center;
+      border: 1px solid var(--feed-border);
+      border-radius: 15px;
+      background: #101d30;
+    }
+
+    .feed-search span { color: var(--feed-blue); font-size: 19px; }
+
+    .feed-search input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      color: white;
+      background: transparent;
+      font-size: 14px;
+    }
+
+    .feed-search input::placeholder { color: #8292aa; }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 19px 18px 12px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -.3px;
+    }
+
+    .section-heading span {
+      color: var(--feed-muted);
+      font-size: 12px;
+    }
+
+    .category-list {
+      display: flex;
+      gap: 9px;
+      overflow-x: auto;
+      padding: 0 18px 10px;
+      scrollbar-width: none;
+    }
+
+    .category-list::-webkit-scrollbar { display: none; }
+
+    .category {
+      flex: 0 0 auto;
+      padding: 9px 14px;
+      color: #c1ccdc;
+      border: 1px solid var(--feed-border);
+      border-radius: 22px;
+      background: #101d30;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .category.active {
+      color: #061321;
+      background: var(--feed-blue);
+      border-color: var(--feed-blue);
+    }
+
+    .feed-tabs {
+      display: flex;
+      gap: 24px;
+      padding: 18px;
+      border-bottom: 1px solid var(--feed-border);
+    }
+
+    .feed-tab {
+      padding: 0 0 9px;
+      color: var(--feed-muted);
+      background: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .feed-tab.active {
+      color: white;
+      border-bottom-color: var(--feed-blue);
+    }
+
+    .ai-feed { padding: 4px 12px; }
+
+    .ai-card {
+      overflow: hidden;
+      margin: 15px 0;
+      border: 1px solid var(--feed-border);
+      border-radius: 21px;
+      background: var(--feed-card);
+    }
+
+    .ai-art {
+      position: relative;
+      display: flex;
+      min-height: 215px;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .ai-art::before, .ai-art::after {
+      position: absolute;
+      z-index: -1;
+      content: "";
+      width: 220px;
+      height: 220px;
+      border: 1px solid rgba(255,255,255,.17);
+      border-radius: 50%;
+    }
+
+    .ai-art::after {
+      width: 160px;
+      height: 160px;
+      border-style: dashed;
+      transform: rotate(35deg);
+    }
+
+    .art-space {
+      background: radial-gradient(ellipse at 50% 50%, #2559a7 0%, #14254c 40%, #10182d 75%);
+    }
+
+    .art-create {
+      background: radial-gradient(ellipse at 75% 25%, #b75af1 0%, #472b86 35%, #17152f 78%);
+    }
+
+    .art-code {
+      background: radial-gradient(ellipse at 35% 55%, #087e80 0%, #124557 40%, #101b31 80%);
+    }
+
+    .art-learn {
+      background: radial-gradient(ellipse at 65% 35%, #c17c35 0%, #68402f 35%, #211c2c 80%);
+    }
+
+    .art-science {
+      background: radial-gradient(ellipse at 50% 40%, #137e91 0%, #164260 40%, #111a30 80%);
+    }
+
+    .art-writing {
+      background: radial-gradient(ellipse at 65% 35%, #a34768 0%, #542b58 40%, #18172e 80%);
+    }
+
+    .art-symbol {
+      font-size: 76px;
+      filter: drop-shadow(0 0 23px rgba(94,218,255,.5));
+      user-select: none;
+    }
+
+    .art-label {
+      position: absolute;
+      top: 13px;
+      left: 13px;
+      padding: 7px 10px;
+      color: #eaf8ff;
+      background: rgba(4,12,26,.55);
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .7px;
+      backdrop-filter: blur(10px);
+    }
+
+    .art-number {
+      position: absolute;
+      right: 13px;
+      bottom: 13px;
+      color: rgba(255,255,255,.8);
+      font-size: 11px;
+    }
+
+    .ai-card-content { padding: 16px; }
+
+    .creator-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .creator-avatar {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      place-items: center;
+      border: 1px solid rgba(95,207,255,.3);
+      border-radius: 50%;
+      background: #172f4a;
+      font-size: 20px;
+    }
+
+    .creator-info { flex: 1; min-width: 0; }
+
+    .creator-name { font-size: 13px; font-weight: 800; }
+
+    .creator-type {
+      margin-top: 3px;
+      color: var(--feed-muted);
+      font-size: 11px;
+    }
+
+    .featured-tag {
+      padding: 5px 8px;
+      border: 1px solid rgba(72,199,255,.25);
+      border-radius: 9px;
+      color: var(--feed-blue);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .ai-card h3 {
+      margin: 15px 0 6px;
+      font-size: 21px;
+      letter-spacing: -.5px;
+    }
+
+    .ai-description {
+      margin: 0;
+      color: #b4c0d2;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .ai-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 13px 0 16px;
+    }
+
+    .ai-tag {
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #192940;
+      color: #c4d2e5;
+      font-size: 10px;
+    }
+
+    .ai-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 13px;
+      border-top: 1px solid var(--feed-border);
+    }
+
+    .save-button {
+      padding: 9px 10px;
+      color: #b9c6d9;
+      background: transparent;
+      border: 1px solid var(--feed-border);
+      border-radius: 11px;
+      font-size: 12px;
+    }
+
+    .save-button.saved { color: var(--feed-blue); }
+
+    .explore-button {
+      padding: 11px 16px;
+      color: #061321;
+      background: var(--feed-blue);
+      border: 0;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .empty-state {
+      display: none;
+      padding: 35px 18px;
+      color: var(--feed-muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .feed-note {
+      margin: 20px 18px;
+      padding: 14px;
+      border: 1px solid var(--feed-border);
+      border-radius: 14px;
+      color: var(--feed-muted);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .home-switcher {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: center;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(7,17,31,.96);
+      border-top: 1px solid var(--feed-border);
+      backdrop-filter: blur(18px);
+    }
+
+    .home-switcher a {
+      display: flex;
+      flex: 1;
+      max-width: 220px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px;
+      color: var(--feed-muted);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .home-switcher .home-nav-icon { font-size: 23px; line-height: 1.2; }
+
+    .home-switcher { gap: 2px; }
+    .home-switcher a { min-width: 0; max-width: none; }
+    .home-switcher .create-nav-icon {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 30px;
+      border: 2px solid currentColor;
+      border-radius: 9px;
+      font-size: 27px;
+      line-height: 1;
+      font-weight: 400;
+    }
+    .home-switcher a.create-nav { color: var(--feed-text, #f4f7fb); }
+
+    .home-switcher a.active { color: var(--feed-blue); }
+
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0,0,0,.75);
+    }
+
+    .dialog-backdrop.open { display: flex; }
+
+    .ai-dialog {
+      width: min(100%, 420px);
+      padding: 22px;
+      border: 1px solid var(--feed-border);
+      border-radius: 20px;
+      background: #101d30;
+    }
+
+    .ai-dialog h2 { margin: 0 0 9px; font-size: 23px; }
+    .ai-dialog p { color: #b4c0d2; font-size: 14px; line-height: 1.6; }
+
+    .dialog-close {
+      float: right;
+      width: 35px;
+      height: 35px;
+      color: white;
+      background: #20324a;
+      border: 0;
+      border-radius: 50%;
+    }
+
+    .dialog-status {
+      margin-top: 17px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #172940;
+      color: #c2d2e5;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+
+    /* AI Store listing and details */
+    .ai-store-card {
+      padding: 17px;
+      margin: 13px 0;
+      border: 1px solid var(--feed-border);
+      border-radius: 19px;
+      background: linear-gradient(145deg,#13243a,#101b2c);
+    }
+    .store-main {
+      display:flex;
+      width:100%;
+      align-items:center;
+      gap:13px;
+      padding:0;
+      text-align:left;
+      color:inherit;
+      border:0;
+      background:transparent;
+    }
+    .store-icon {
+      display:grid;
+      flex:0 0 62px;
+      width:62px;
+      height:62px;
+      place-items:center;
+      border-radius:17px;
+      font-size:29px;
+      font-weight:900;
+    }
+    .qwen-icon {
+      color:#eaf7ff;
+      background:linear-gradient(145deg,#287ac1,#153a72 65%,#101d39);
+      border:1px solid rgba(104,190,255,.4);
+      box-shadow:0 5px 22px rgba(28,116,204,.2);
+    }
+    .store-info { display:flex; flex:1; min-width:0; flex-direction:column; gap:5px; }
+    .store-info strong { font-size:16px; }
+    .store-info span { color:var(--feed-muted); font-size:11px; }
+    .store-info .store-rating { color:#c3d0e2; }
+    .store-rating i { padding:0 4px; color:#71839c; font-style:normal; }
+    .store-arrow { color:#9eabc0; font-size:27px; }
+    .store-description { margin:15px 0 12px; color:#c0ccdc; font-size:13px; line-height:1.55; }
+    .store-meta { display:flex; flex-wrap:wrap; gap:8px; }
+    .store-meta span { padding:6px 9px; border-radius:8px; background:#1a2b42; color:#b9c9dc; font-size:10px; }
+    .store-actions { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:15px; padding-top:13px; border-top:1px solid var(--feed-border); }
+    .store-actions .save-button { cursor:pointer; }
+    .store-actions .explore-button { min-width:125px; }
+
+    .ai-details-page {
+      position:fixed; inset:0; z-index:500;
+      display:none; overflow-y:auto;
+      background:var(--feed-bg);
+      overscroll-behavior:contain;
+    }
+    .ai-details-page.open { display:block; }
+    .details-header {
+      position:sticky; top:0; z-index:3;
+      display:flex; align-items:center; gap:15px;
+      padding:12px 17px;
+      background:rgba(7,17,31,.96);
+      border-bottom:1px solid var(--feed-border);
+      backdrop-filter:blur(18px);
+    }
+    .details-back {
+      width:40px; height:40px; flex:0 0 40px;
+      border:1px solid var(--feed-border); border-radius:50%;
+      color:white; background:#14243a; font-size:23px;
+    }
+    .details-header strong { font-size:15px; }
+    .details-content { width:min(100%,760px); margin:auto; padding:20px 18px 110px; }
+    .details-identity { display:flex; align-items:center; gap:16px; }
+    .details-icon {
+      display:grid; width:82px; height:82px; flex:0 0 82px;
+      place-items:center; border-radius:22px; font-size:38px;
+    }
+    .details-identity h1 { margin:0 0 6px; font-size:24px; letter-spacing:-.7px; }
+    .details-identity p { margin:0; color:var(--feed-muted); font-size:12px; line-height:1.5; }
+    .details-stats {
+      display:grid; grid-template-columns:repeat(3,1fr);
+      margin:23px 0; padding:16px 4px;
+      border-top:1px solid var(--feed-border);
+      border-bottom:1px solid var(--feed-border);
+    }
+    .details-stat { text-align:center; padding:0 5px; border-right:1px solid var(--feed-border); }
+    .details-stat:last-child { border:0; }
+    .details-stat strong { display:block; font-size:14px; }
+    .details-stat span { display:block; margin-top:5px; color:var(--feed-muted); font-size:10px; }
+    .details-use {
+      width:100%; min-height:48px; margin:0 0 24px;
+      border:0; border-radius:13px;
+      background:var(--feed-blue); color:#061321;
+      font-weight:850; font-size:14px;
+    }
+    .details-section { margin:25px 0; }
+    .details-section h2 { margin:0 0 12px; font-size:18px; }
+    .details-section p { margin:0; color:#b6c4d7; font-size:13px; line-height:1.7; }
+
+    .about-ai-details summary {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+      cursor:pointer;
+      list-style:none;
+      user-select:none;
+    }
+    .about-ai-details summary::-webkit-details-marker { display:none; }
+    .about-ai-details summary h2 { margin:0; }
+    .about-ai-arrow {
+      width:10px;
+      height:10px;
+      flex:0 0 auto;
+      border-right:2px solid #b6c4d7;
+      border-bottom:2px solid #b6c4d7;
+      transform:rotate(-45deg);
+      transition:transform .2s ease;
+      margin-right:4px;
+    }
+    .about-ai-details[open] .about-ai-arrow {
+      transform:rotate(45deg);
+    }
+    .about-ai-short { margin-top:12px !important; }
+    .about-ai-full {
+      display:grid;
+      gap:13px;
+      margin-top:16px;
+    }
+
+    .preview-gallery {
+      display:flex; gap:12px; overflow-x:auto;
+      padding:3px 1px 12px; scrollbar-width:none;
+    }
+    .preview-gallery::-webkit-scrollbar { display:none; }
+    .preview-shot {
+      position:relative; flex:0 0 220px; height:300px;
+      overflow:hidden; padding:15px;
+      border:1px solid rgba(111,184,255,.25);
+      border-radius:17px;
+      background:linear-gradient(155deg,#172f50,#0b1526 75%);
+    }
+    .preview-top { display:flex; align-items:center; gap:8px; padding-bottom:13px; border-bottom:1px solid #ffffff18; font-size:11px; font-weight:800; }
+    .preview-mini-icon { display:grid; width:25px; height:25px; place-items:center; border-radius:8px; background:#245b91; }
+    .preview-caption { margin-top:18px; color:#9eb4ce; font-size:10px; }
+    .preview-message { margin-top:12px; padding:11px; border-radius:12px; background:#203955; color:#edf5ff; font-size:11px; line-height:1.55; }
+    .preview-reply { margin-top:10px; padding:11px; border-radius:12px; background:#14263b; color:#c1d5e9; font-size:11px; line-height:1.65; }
+    .preview-label { position:absolute; bottom:13px; left:15px; color:#8ea7c3; font-size:10px; }
+
+.media-section-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.media-section-heading h2 { margin:0; }
+.media-add-button {
+  flex:0 0 auto;
+  border:1px solid rgba(111,184,255,.35);
+  border-radius:20px;
+  padding:9px 16px;
+  background:#173657;
+  color:#fff;
+  font-size:13px;
+  font-weight:700;
+}
+.media-upload-status {
+  margin:12px 0 !important;
+  color:#9eb4ce !important;
+  font-size:12px !important;
+}
+.qwen-media-gallery {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.qwen-media-item {
+  min-width:0;
+  overflow:hidden;
+  border:1px solid rgba(111,184,255,.2);
+  border-radius:13px;
+  background:#101d30;
+}
+.qwen-media-item img,
+.qwen-media-item video {
+  display:block;
+  width:100%;
+  aspect-ratio:4/5;
+  object-fit:cover;
+  background:#07111f;
+}
+#qwenMediaInput { display:none; }
+
+.details-feature-list { display:grid; gap:10px; }
+    .details-feature { padding:13px; border:1px solid var(--feed-border); border-radius:12px; background:#101d30; }
+    .details-feature strong { display:block; margin-bottom:4px; font-size:13px; }
+    .details-feature span { color:var(--feed-muted); font-size:12px; line-height:1.5; }
+    .details-review-empty { padding:17px; border:1px solid var(--feed-border); border-radius:13px; color:var(--feed-muted); font-size:12px; line-height:1.6; }
+    .details-bottom { position:fixed; bottom:0; left:0; right:0; z-index:4; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); background:rgba(7,17,31,.97); border-top:1px solid var(--feed-border); }
+    .details-bottom button { display:block; width:min(100%,720px); min-height:47px; margin:auto; border:0; border-radius:13px; background:var(--feed-blue); color:#061321; font-weight:850; }
+    body.details-open { overflow:hidden; }
+
+    @media (min-width: 700px) {
+      .ai-feed { padding: 4px 18px; }
+      .ai-art { min-height: 290px; }
+      .art-symbol { font-size: 92px; }
+    }
+
+    /* OUR SEARCH Stories */
+    .stories-section {
+      margin: 8px 0 20px;
+      padding: 14px 0 16px;
+      border-bottom: 1px solid rgba(150,180,220,.13);
+    }
+    .stories-row {
+      display: flex;
+      gap: 17px;
+      overflow-x: auto;
+      padding: 4px 4px 10px;
+      scrollbar-width: none;
+    }
+    .stories-row::-webkit-scrollbar { display: none; }
+    .story-item {
+      flex: 0 0 66px;
+      width: 66px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      text-align: center;
+    }
+    .story-ring {
+      width: 64px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      padding: 3px;
+      margin: 0 auto 6px;
+      border-radius: 50%;
+      background: linear-gradient(135deg,#ffb347,#ff3868,#a43cff);
+    }
+    .story-avatar {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 2px solid #101725;
+      border-radius: 50%;
+      background: #172940;
+      font-size: 25px;
+    }
+    .story-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .story-label {
+      display: block;
+      overflow: hidden;
+      color: #dce7f6;
+      font-size: 11px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .story-add {
+      position: relative;
+    }
+    .story-add::after {
+      content: "+";
+      position: absolute;
+      right: -1px;
+      bottom: 1px;
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border: 2px solid #101725;
+      border-radius: 50%;
+      background: #159bea;
+      color: white;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .story-viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(0,0,0,.96);
+    }
+    .story-viewer.open { display: flex; }
+    .story-stage {
+      position: relative;
+      width: min(100%, 430px);
+      height: min(88dvh, 760px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 16px;
+      background: #080b11;
+    }
+    .story-stage img, .story-stage video {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .story-viewer-button {
+      position: absolute;
+      z-index: 2;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      background: rgba(10,15,25,.72);
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+    }
+    #storyClose { top: 12px; right: 12px; }
+    #storyPrevious { left: 10px; top: 50%; }
+    #storyNext { right: 10px; top: 50%; }
+    #storyPosition {
+      position: absolute;
+      top: 20px;
+      left: 16px;
+      z-index: 2;
+      color: white;
+      font-size: 12px;
+      text-shadow: 0 1px 5px #000;
+    }
+    #storyUpload { display: none; }
+
+  </style>
+
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+
+</head>
+<body>
+  <header class="feed-header">
+    <div class="feed-brand">OUR <span>SEARCH</span></div>
+    <div class="feed-header-actions">
+      <button class="round-action" id="homeMenuButton"
+        type="button" aria-label="More options">⋮</button>
+    </div>
+  </header>
+
+  <div class="home-menu" id="homeMenu" hidden>
+    <button type="button" id="profileSettingsOption">
+      <span class="home-menu-icon">👤</span>
+      <span>Profile settings</span>
+    </button>
+    <button type="button" id="settingsOption">
+      <span class="home-menu-icon">⚙</span>
+      <span>Settings</span>
+    </button>
+  </div>
+
+  <main class="feed-container">
+    <section class="feed-intro">
+      <div class="eyebrow">Your AI discovery feed</div>
+      <h1>Discover what AI<br>can do for you.</h1>
+      <p>Explore AI experiences for creativity, learning, coding, science and everyday ideas.</p>
+    </section>
+
+
+
+    <section class="stories-section" aria-label="Stories">
+      <div class="stories-row" id="storiesRow">
+        <button class="story-item" id="addStoryButton" type="button" aria-label="Add a photo or video to your story">
+          <span class="story-ring story-add">
+            <span class="story-avatar">👤</span>
+          </span>
+          <span class="story-label">Your story</span>
+        </button>
+      </div>
+      <input id="storyUpload" type="file" accept="image/*,video/*" multiple>
+    </section>
+
+    <div class="story-viewer" id="storyViewer" role="dialog" aria-modal="true" aria-label="Story viewer">
+      <div class="story-stage" id="storyStage">
+        <span id="storyPosition"></span>
+        <button class="story-viewer-button" id="storyClose" type="button" aria-label="Close story">×</button>
+        <button class="story-viewer-button" id="storyPrevious" type="button" aria-label="Previous story">‹</button>
+        <button class="story-viewer-button" id="storyNext" type="button" aria-label="Next story">›</button>
+      </div>
+    </div>
+
+    <section class="ai-feed" id="aiFeed" aria-label="Discover AI">
+      <article class="ai-card ai-store-card" data-saved="false">
+        <button class="store-main" id="qwenDetailsButton" type="button" aria-label="View My Qwen AI details">
+          <span class="store-icon qwen-icon">Q</span>
+          <span class="store-info">
+            <strong>My Qwen AI</strong>
+            <span>OUR SEARCH · AI Assistant</span>
+            <span class="store-rating">☆ Not rated yet <i>·</i> On-device AI</span>
+          </span>
+          <span class="store-arrow">›</span>
+        </button>
+        <p class="store-description">Your personal Qwen 3 0.6B AI assistant, running directly on your phone.</p>
+        <div class="store-meta">
+          <span>📱 On-device</span>
+          <span>AI Assistant</span>
+          <span>Free to use</span>
+        </div>
+        <div class="store-actions">
+          <button class="save-button" type="button">♡ Save</button>
+          <button class="explore-button" id="qwenViewDetails" type="button">View details</button>
+        </div>
+      </article>
+    </section>
+
+    <div class="empty-state" id="emptyState">
+      <div style="font-size:30px">⌕</div>
+      <strong>No AI experiences yet.</strong><br>
+      Discoverable AI experiences can appear here when they are added.
+    </div>
+  </main>
+
+
+  <section class="ai-details-page" id="qwenDetailsPage" aria-label="My Qwen AI details" aria-hidden="true">
+    <header class="details-header">
+      <button class="details-back" id="qwenDetailsBack" type="button" aria-label="Back">‹</button>
+      <strong>AI details</strong>
+    </header>
+    <div class="details-content">
+      <div class="details-identity">
+        <div class="details-icon qwen-icon">Q</div>
+        <div>
+          <h1>My Qwen AI</h1>
+          <p>OUR SEARCH<br>AI Assistant · On-device AI</p>
+        </div>
+      </div>
+
+      <div class="details-stats">
+        <div class="details-stat"><strong>☆ —</strong><span>Not rated yet</span></div>
+        <div class="details-stat"><strong>—</strong><span>Public users</span></div>
+        <div class="details-stat"><strong>Not ranked yet</strong><span>Model rank</span></div>
+      </div>
+
+      <button class="details-use" id="qwenUseAI" type="button">Use AI</button>
+
+
+      <section class="details-section about-ai-section">
+        <details class="about-ai-details">
+          <summary>
+            <h2>About this AI</h2>
+            <span class="about-ai-arrow" aria-hidden="true"></span>
+          </summary>
+
+          <p class="about-ai-short">
+            My Qwen AI is your on-device AI assistant powered by the Qwen 3 0.6B model. Chat, learn and explore ideas directly on your phone.
+          </p>
+
+          <div class="about-ai-full">
+            <p>My Qwen AI is an AI assistant available through OUR SEARCH, powered by the Qwen 3 0.6B language model. It is designed to bring conversational AI directly to your phone through an on-device experience.</p>
+
+            <p>You can ask questions, explore unfamiliar topics, get explanations and brainstorm ideas. Whether you want to understand a concept, discuss a topic or get help thinking through an idea, My Qwen AI provides a conversational interface for interacting with your local model.</p>
+
+            <p>My Qwen AI runs using the model installed on your device. Its responses are generated by that model, so its capabilities depend on the model and the resources available on your phone.</p>
+
+            <p>My Qwen AI is part of OUR SEARCH's vision of making AI easier to discover, access and use.</p>
+          </div>
+        </details>
+      </section>
+
+      <section class="details-section">
+        <h2>What you can do</h2>
+        <div class="details-feature-list">
+          <div class="details-feature"><strong>Ask questions</strong><span>Explore questions and get conversational responses.</span></div>
+          <div class="details-feature"><strong>Learn and understand</strong><span>Ask for explanations of topics and ideas.</span></div>
+          <div class="details-feature"><strong>Explore ideas</strong><span>Use a local AI assistant for brainstorming and everyday prompts.</span></div>
+          <div class="details-feature"><strong>On-device experience</strong><span>Use the Qwen model running on your phone.</span></div>
+        </div>
+      </section>
+
+
+      <section class="details-section">
+        <h2>Additional information</h2>
+        <div class="details-feature-list">
+          <div class="details-feature"><strong>Developer</strong><span>OUR SEARCH</span></div>
+          <div class="details-feature"><strong>Model</strong><span>Qwen 3 0.6B</span></div>
+          <div class="details-feature"><strong>Category</strong><span>AI Assistant</span></div>
+          <div class="details-feature"><strong>Execution</strong><span>On-device</span></div>
+        </div>
+      </section>
+    </div>
+    <div class="details-bottom">
+      <button id="qwenUseAIBottom" type="button">Use My Qwen AI</button>
+    </div>
+  </section>
+
+  <nav class="home-switcher" aria-label="Main navigation">
+    <a href="/home1.html" class="active" aria-current="page" aria-label="Home 1">
+      <span class="home-nav-icon" aria-hidden="true">✦</span>
+      <span>Home 1</span>
+    </a>
+    <a href="/chat.html" aria-label="Chat">
+      <span class="home-nav-icon" aria-hidden="true">☏</span>
+      <span>Chat</span>
+    </a>
+    <a href="/home1.html#storiesRow" class="create-nav" aria-label="Create">
+      <span class="create-nav-icon" aria-hidden="true">+</span>
+      <span>Create</span>
+    </a>
+        <a href="/profile.html" aria-label="Profile">
+      <span class="home-nav-icon" aria-hidden="true">♙</span>
+      <span>Profile</span>
+    </a>
+    <a href="/"  aria-label="Home 2">
+      <span class="home-nav-icon" aria-hidden="true">⌕</span>
+      <span>Home 2</span>
+    </a>
+  </nav>
+
+  <div class="dialog-backdrop" id="aiDialogBackdrop" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <div class="ai-dialog">
+      <button class="dialog-close" id="dialogClose" aria-label="Close">✕</button>
+      <div class="eyebrow">AI EXPERIENCE</div>
+      <h2 id="dialogTitle">Explore AI</h2>
+      <p id="dialogDescription"></p>
+      <div class="dialog-status">This is the discovery-feed prototype. Connecting a working AI experience is a separate next step.</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      let cards = [...document.querySelectorAll('.ai-card')];
+      const feed = document.getElementById('aiFeed');
+      const empty = document.getElementById('emptyState');
+      function updateFeed() {
+        cards.forEach(card => {
+          card.hidden = false;
+        });
+        if (feed) cards.forEach(card => feed.appendChild(card));
+        if (empty) empty.style.display = cards.length ? 'none' : 'block';
+      }
+
+      document.querySelectorAll('.save-button').forEach(button => {
+        button.addEventListener('click', () => {
+          const card = button.closest('.ai-card');
+          if (!card) return;
+          const isSaved = card.dataset.saved === 'true';
+          card.dataset.saved = String(!isSaved);
+          button.classList.toggle('saved', !isSaved);
+          button.textContent = !isSaved ? '♥ Saved' : '♡ Save';
+          updateFeed();
+        });
+      });
+
+      const upload = document.getElementById('storyUpload');
+      const addButton = document.getElementById('addStoryButton');
+      const row = document.getElementById('storiesRow');
+      const viewer = document.getElementById('storyViewer');
+      const stage = document.getElementById('storyStage');
+      const position = document.getElementById('storyPosition');
+      const previous = document.getElementById('storyPrevious');
+      const next = document.getElementById('storyNext');
+      const close = document.getElementById('storyClose');
+      const stories = [];
+      let currentStory = 0;
+      let currentMedia = null;
+
+      function renderStories() {
+        row.querySelectorAll('[data-story-index]').forEach(el => el.remove());
+        stories.forEach((story, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'story-item';
+          button.dataset.storyIndex = String(index);
+          button.setAttribute('aria-label', 'View your story ' + (index + 1));
+
+          const ring = document.createElement('span');
+          ring.className = 'story-ring';
+          const avatar = document.createElement('span');
+          avatar.className = 'story-avatar';
+
+          if (story.file.type.startsWith('image/')) {
+            const img = document.createElement('img');
+            img.src = story.url;
+            img.alt = '';
+            avatar.appendChild(img);
+          } else {
+            avatar.textContent = '▶';
+          }
+
+          const label = document.createElement('span');
+          label.className = 'story-label';
+          label.textContent = index === 0 ? 'Your story' : 'Your story ' + (index + 1);
+
+          ring.appendChild(avatar);
+          button.append(ring, label);
+          button.addEventListener('click', () => openStory(index));
+          row.appendChild(button);
+        });
+      }
+
+      function openStory(index) {
+        if (!stories.length) return;
+        currentStory = Math.max(0, Math.min(index, stories.length - 1));
+        viewer.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        showStory();
+        close.focus();
+      }
+
+      function showStory() {
+        if (currentMedia) currentMedia.remove();
+
+        const story = stories[currentStory];
+        const media = document.createElement(story.file.type.startsWith('video/') ? 'video' : 'img');
+        media.src = story.url;
+        media.setAttribute('aria-label', 'Your uploaded story');
+        if (media.tagName === 'VIDEO') {
+          media.controls = true;
+          media.playsInline = true;
+        } else {
+          media.alt = 'Your uploaded story';
+        }
+
+        currentMedia = media;
+        stage.appendChild(media);
+        position.textContent = (currentStory + 1) + ' / ' + stories.length;
+        previous.style.display = currentStory > 0 ? 'block' : 'none';
+        next.style.display = currentStory < stories.length - 1 ? 'block' : 'none';
+      }
+
+      function closeViewer() {
+        if (currentMedia && currentMedia.tagName === 'VIDEO') currentMedia.pause();
+        viewer.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      addButton.addEventListener('click', () => upload.click());
+
+      upload.addEventListener('change', () => {
+        const files = [...upload.files].filter(file =>
+          file.type.startsWith('image/') || file.type.startsWith('video/')
+        );
+        files.forEach(file => stories.push({ file, url: URL.createObjectURL(file) }));
+        upload.value = '';
+        if (files.length) {
+          renderStories();
+          openStory(stories.length - files.length);
+        }
+      });
+
+      previous.addEventListener('click', () => openStory(currentStory - 1));
+      next.addEventListener('click', () => openStory(currentStory + 1));
+      close.addEventListener('click', closeViewer);
+      viewer.addEventListener('click', event => {
+        if (event.target === viewer) closeViewer();
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && viewer.classList.contains('open')) closeViewer();
+        if (viewer.classList.contains('open') && event.key === 'ArrowRight' && currentStory < stories.length - 1) openStory(currentStory + 1);
+        if (viewer.classList.contains('open') && event.key === 'ArrowLeft' && currentStory > 0) openStory(currentStory - 1);
+      });
+
+
+      async function loadCreatorAIs() {
+        if (!feed) return;
+
+        try {
+          const response = await fetch("/api/creator-ai/published", {
+            headers: { "Accept": "application/json" },
+            cache: "no-store"
+          });
+          if (!response.ok) throw new Error("Request failed");
+
+          const result = await response.json();
+          if (!result.ok || !Array.isArray(result.ais)) return;
+
+          result.ais.forEach(ai => {
+            if (!ai || !ai.id || !ai.name) return;
+
+            const id = String(ai.id);
+            if (Array.from(feed.querySelectorAll(".ai-card"))
+                .some(card => card.dataset.creatorAiId === id)) return;
+
+            const card = document.createElement("article");
+            card.className = "ai-card ai-store-card";
+            card.dataset.saved = "false";
+            card.dataset.creatorAiId = id;
+
+            const main = document.createElement("button");
+            main.type = "button";
+            main.className = "store-main";
+
+            const avatar = document.createElement("span");
+            avatar.className = "store-icon";
+            avatar.textContent = String(ai.name).trim().charAt(0).toUpperCase();
+
+            const info = document.createElement("span");
+            info.className = "store-info";
+
+            const name = document.createElement("strong");
+            name.textContent = ai.name;
+
+            const owner = document.createElement("span");
+            owner.textContent = "OUR SEARCH · Creator AI";
+
+            const provider = document.createElement("span");
+            provider.className = "store-rating";
+            provider.textContent = ai.provider || "Creator published";
+
+            info.append(name, owner, provider);
+
+            const arrow = document.createElement("span");
+            arrow.className = "store-arrow";
+            arrow.textContent = "›";
+            main.append(avatar, info, arrow);
+
+            const openAI = () => window.openAIChat({
+              id: id,
+              name: String(ai.name),
+              type: "creator"
+            });
+            main.addEventListener("click", openAI);
+
+            const description = document.createElement("p");
+            description.className = "store-description";
+            description.textContent = ai.description || "Discover this creator AI.";
+
+            const meta = document.createElement("div");
+            meta.className = "store-meta";
+
+            const category = document.createElement("span");
+            category.textContent = ai.category || "AI Assistant";
+            meta.appendChild(category);
+
+            const actions = document.createElement("div");
+            actions.className = "store-actions";
+
+            const save = document.createElement("button");
+            save.type = "button";
+            save.className = "save-button";
+            save.textContent = "♡ Save";
+            save.addEventListener("click", () => {
+              const saved = card.dataset.saved === "true";
+              card.dataset.saved = String(!saved);
+              save.classList.toggle("saved", !saved);
+              save.textContent = saved ? "♡ Save" : "♥ Saved";
+              updateFeed();
+            });
+
+            const use = document.createElement("button");
+            use.type = "button";
+            use.className = "explore-button";
+            use.textContent = "Use AI";
+            use.addEventListener("click", openAI);
+
+            actions.append(save, use);
+            card.append(main, description, meta, actions);
+            feed.appendChild(card);
+            cards.push(card);
+          });
+
+          updateFeed();
+        } catch (error) {
+          console.warn("Could not load published creator AIs.");
+        }
+      }
+
+      // Open a conversation with only the AI the user selected.
+      window.openAIChat = function (ai) {
+        if (!ai) return;
+        const id = String(ai.id || ai.slug || ai.name || "selected-ai");
+        const name = String(ai.name || "Selected AI");
+        const type = ai.type === "creator" ? "creator" : "local";
+        const params = new URLSearchParams({
+          ai: id,
+          name: name,
+          type: type
+        });
+        window.location.href = "/chat.html?" + params.toString();
+      };
+
+      const detailsPage = document.getElementById('qwenDetailsPage');
+      const openDetails = () => {
+        if (!detailsPage) return;
+        detailsPage.classList.add('open');
+        detailsPage.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('details-open');
+        document.getElementById('qwenDetailsBack').focus();
+        history.pushState({qwenDetails:true}, '', '#my-qwen-ai');
+      };
+      const closeDetails = () => {
+        if (!detailsPage || !detailsPage.classList.contains('open')) return;
+        detailsPage.classList.remove('open');
+        detailsPage.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('details-open');
+        if (location.hash === '#my-qwen-ai') history.replaceState(null, '', location.pathname + location.search);
+        document.getElementById('qwenDetailsButton').focus();
+      };
+      const useQwen = () => window.openAIChat({id:'local-qwen-0.6b',name:'My Qwen AI'});
+      loadCreatorAIs();
+
+      document.getElementById('qwenDetailsButton').addEventListener('click', openDetails);
+      document.getElementById('qwenViewDetails').addEventListener('click', openDetails);
+      document.getElementById('qwenDetailsBack').addEventListener('click', closeDetails);
+      document.getElementById('qwenUseAI').addEventListener('click', useQwen);
+      document.getElementById('qwenUseAIBottom').addEventListener('click', useQwen);
+      window.addEventListener('popstate', () => {
+        if (detailsPage && detailsPage.classList.contains('open')) {
+          detailsPage.classList.remove('open');
+          detailsPage.setAttribute('aria-hidden','true');
+          document.body.classList.remove('details-open');
+        }
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeDetails();
+      });
+
+
+
+      const homeMenuButton = document.getElementById('homeMenuButton');
+      const homeMenu = document.getElementById('homeMenu');
+
+      if (homeMenuButton && homeMenu) {
+        homeMenuButton.addEventListener('click', () => {
+          const willOpen = homeMenu.hidden;
+          homeMenu.hidden = !willOpen;
+          homeMenuButton.setAttribute('aria-expanded', String(willOpen));
+        });
+
+        document.addEventListener('click', event => {
+          if (!homeMenu.contains(event.target) &&
+              !homeMenuButton.contains(event.target)) {
+            homeMenu.hidden = true;
+            homeMenuButton.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape') {
+            homeMenu.hidden = true;
+            homeMenuButton.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      const profileSettingsOption = document.getElementById('profileSettingsOption');
+
+      if (profileSettingsOption) {
+        profileSettingsOption.addEventListener('click', () => {
+          window.location.href = '/profile-settings.html';
+        });
+      }
+
+      updateFeed();
+    })();
+  </script>
+  <script src="/account-manager.js"></script>
+</body>
+</html>

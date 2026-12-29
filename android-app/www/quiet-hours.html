@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>Quiet hours — OUR SEARCH</title>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#111725;--line:#273247;--text:#f4f7ff;--muted:#9aa8c0;--accent:#2588ed}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,sans-serif}
+header{height:66px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{color:var(--accent);font-weight:850;letter-spacing:1.5px;text-decoration:none}
+.back{color:var(--muted);text-decoration:none;font-size:14px}
+main{width:min(680px,92%);margin:35px auto 70px}
+h1{font-size:29px;margin:0 0 8px}
+.subtitle{color:var(--muted);line-height:1.5;margin:0 0 24px;font-size:14px}
+.block{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:15px}
+.block-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.block-title{font-size:16px;font-weight:700}
+.status{font-size:12px;color:var(--muted);margin-top:5px}
+.switch{position:relative;width:49px;height:28px;flex-shrink:0}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.track{position:absolute;inset:0;background:#465166;border-radius:30px;cursor:pointer;transition:.2s}
+.track:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
+.switch input:checked+.track{background:#2588ed}
+.switch input:checked+.track:before{transform:translateX(21px)}
+.switch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:3px}
+.description{font-size:13px;color:var(--muted);line-height:1.5;margin:12px 0 0}
+.schedule-fields{display:none;margin-top:20px}
+.block.active .schedule-fields{display:block}
+.field{padding:15px 0;border-top:1px solid var(--line)}
+.field:first-child{border-top:0}
+.field-label{font-size:14px;font-weight:650;margin-bottom:10px}
+.time-input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#0b1220;color:var(--text);font:inherit;font-size:16px;color-scheme:dark}
+.days-button{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#0b1220;color:var(--text);font:inherit;cursor:pointer}
+.days-button span:last-child{color:var(--muted)}
+.days-panel{display:none;margin-top:10px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:#0b1220}
+.days-panel.open{display:block}
+.day-option{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.day-option:last-child{border-bottom:0}
+.day-option input{width:18px;height:18px;accent-color:#2588ed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}
+.delete-button,.add-button{padding:11px 15px;border-radius:10px;font:inherit;font-size:13px;font-weight:650}
+.delete-button{color:#788397;background:#202a3a;border:1px solid #303b4e;opacity:.55;cursor:not-allowed}
+.add-button{color:white;background:#2588ed;border:1px solid #2588ed;cursor:pointer}
+.add-button:active{transform:scale(.98)}
+footer{font-size:12px;line-height:1.5;color:var(--muted);margin:18px 3px}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="/home1.html">OUR SEARCH</a>
+<a class="back" href="/time-management.html">← Time management</a>
+</header>
+<main>
+<h1>Quiet hours</h1>
+<p class="subtitle">Scheduled</p>
+<div id="blocks"></div>
+<button class="add-button" id="addBlock" type="button">＋ Add a new block</button>
+<footer>Quiet hours preferences are saved on this device. Actual restrictions on using OUR SEARCH are not yet connected.</footer>
+</main>
+<script>
+(() => {
+  const KEY = 'our_search_quiet_hours';
+  const container = document.getElementById('blocks');
+  const addButton = document.getElementById('addBlock');
+
+  function nextDates() {
+    return ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+      .map(day => ({ iso: day, label: day }));
+  }
+  const dates = nextDates();
+
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY) || 'null');
+      const normalize = block => {
+        const selected = Array.isArray(block.days)
+          ? block.days.map(value => {
+              if (dates.some(day => day.iso === value)) return value;
+              if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+                const parsed = new Date(value + 'T12:00:00');
+                if (!Number.isNaN(parsed.getTime())) {
+                  return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][parsed.getDay()];
+                }
+              }
+              return null;
+            }).filter(value => dates.some(day => day.iso === value))
+          : dates.map(day => day.iso);
+
+        return { ...block, days: selected };
+      };
+
+      if (Array.isArray(data)) return data.map(normalize);
+      if (data && typeof data === 'object') return [normalize(data)];
+    } catch (_) {}
+    return [{
+      enabled:false,
+      start:'22:00',
+      end:'07:00',
+      days:dates.map(d => d.iso)
+    }];
+  }
+
+  let blocks = load();
+
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(blocks));
+  }
+
+  function daySummary(days) {
+    if (days.length === 7 && dates.every(d => days.includes(d.iso))) return 'Every day';
+    if (!days.length) return 'No days selected';
+    return dates.filter(d => days.includes(d.iso)).map(d => d.label).join(', ');
+  }
+
+  function render() {
+    container.innerHTML = '';
+    blocks.forEach((block,index) => {
+      const card = document.createElement('section');
+      card.className = 'block' + (block.enabled ? ' active' : '');
+      card.innerHTML = `
+        <div class="block-head">
+          <div>
+            <div class="block-title">Quiet hours${index ? ' · Block ' + (index+1) : ''}</div>
+            <div class="status">${block.enabled ? 'Scheduled' : 'Not scheduled'}</div>
+          </div>
+          <label class="switch" aria-label="Enable quiet hours block">
+            <input type="checkbox" class="enabled" role="switch" ${block.enabled ? 'checked' : ''}>
+            <span class="track"></span>
+          </label>
+        </div>
+        <p class="description">Schedule hours when OUR SEARCH can't be used.</p>
+        <div class="schedule-fields">
+          <div class="field">
+            <div class="field-label">Start time</div>
+            <input class="time-input start" type="time" value="${block.start || '22:00'}" aria-label="Start time">
+          </div>
+          <div class="field">
+            <div class="field-label">End time</div>
+            <input class="time-input end" type="time" value="${block.end || '07:00'}" aria-label="End time">
+          </div>
+          <div class="field">
+            <div class="field-label">Days</div>
+            <button class="days-button" type="button">
+              <span class="day-summary">${daySummary(block.days || [])}</span><span>›</span>
+            </button>
+            <div class="days-panel">
+              ${dates.map(d => `
+                <label class="day-option">
+                  <input type="checkbox" class="day-check" value="${d.iso}" ${(block.days || []).includes(d.iso) ? 'checked' : ''}>
+                  <span>${d.label}</span>
+                </label>`).join('')}
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="delete-button" disabled>Delete block</button>
+          </div>
+        </div>`;
+      container.appendChild(card);
+
+      card.querySelector('.enabled').addEventListener('change', e => {
+        block.enabled = e.target.checked;
+        save();
+        render();
+      });
+      card.querySelector('.start').addEventListener('change', e => {
+        block.start = e.target.value;
+        save();
+      });
+      card.querySelector('.end').addEventListener('change', e => {
+        block.end = e.target.value;
+        save();
+      });
+      card.querySelector('.days-button').addEventListener('click', () => {
+        card.querySelector('.days-panel').classList.toggle('open');
+      });
+      card.querySelectorAll('.day-check').forEach(check => {
+        check.addEventListener('change', () => {
+          block.days = [...card.querySelectorAll('.day-check:checked')].map(x => x.value);
+          card.querySelector('.day-summary').textContent = daySummary(block.days);
+          save();
+        });
+      });
+    });
+    addButton.disabled = false;
+  }
+
+  addButton.addEventListener('click', () => {
+    blocks.push({
+      enabled:false,
+      start:'22:00',
+      end:'07:00',
+      days:dates.map(d => d.iso)
+    });
+    save();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

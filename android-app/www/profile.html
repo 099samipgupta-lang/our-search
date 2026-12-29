@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>Profile — OUR SEARCH</title>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#111725;--line:#273247;--text:#f4f7ff;--muted:#9aa8c0;--cyan:#66e7ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#14243b 0%,var(--bg) 55%);color:var(--text);font:16px system-ui,-apple-system,sans-serif;min-height:100vh}
+header{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 6%;gap:12px}
+.brand{font-weight:850;letter-spacing:1.5px;color:var(--cyan);text-decoration:none}
+header a:last-child{color:var(--muted);text-decoration:none}
+main{width:min(680px,92%);margin:42px auto 110px}
+h1{font-size:clamp(28px,5vw,40px);margin:0 0 8px}
+.subtitle{color:var(--muted);line-height:1.6;margin:0 0 26px}
+.panel{background:rgba(17,23,37,.94);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,34px);box-shadow:0 18px 60px #0003}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:13px 17px;font-weight:700}
+.google{background:#f6f8ff;color:#101522;width:100%;display:flex;justify-content:center;align-items:center;gap:12px}
+.google-mark{font-size:21px;font-weight:900;color:#4285f4}
+.note{color:var(--muted);font-size:13px;line-height:1.6;margin-top:15px}
+.status{margin:16px 0;color:var(--cyan);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.profile-head{display:flex;align-items:center;gap:17px;margin-bottom:25px}
+.avatar{width:84px;height:84px;border-radius:50%;background:#202d42;border:2px solid #5bdef8;object-fit:cover;display:grid;place-items:center;font-size:30px;flex-shrink:0}
+.account-id{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-top:5px}
+label{display:block;color:#dbe5f7;font-size:14px;font-weight:650;margin:18px 0 8px}
+input,textarea{width:100%;background:#090f1b;color:var(--text);border:1px solid #34425a;border-radius:11px;padding:13px;outline:none}
+input:focus,textarea:focus{border-color:var(--cyan)}
+textarea{min-height:105px;resize:vertical}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.primary{background:var(--cyan);color:#061019;width:100%;margin-top:0}
+.secondary{background:#263248;color:var(--text)}
+
+.ai-application-action{margin:8px 0 4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:rgba(38,50,72,.35)}
+.ai-application-action a{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;box-sizing:border-box;border-radius:10px;text-decoration:none;font-size:15px;font-weight:600}
+.ai-application-action .hint{margin:10px 0 0;text-align:center;font-size:12px;line-height:1.5}
+
+.actions{display:flex;gap:12px;margin-top:18px;align-items:flex-start}
+.actions > div{flex:1;min-width:0}
+.actions button{width:100%;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:1;margin:0;white-space:nowrap}
+.actions .hint{min-height:30px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+
+/* Instagram-inspired OUR SEARCH profile */
+.profile-shell{width:100%;background:transparent}
+.profile-top{display:grid;grid-template-columns: minmax(100px, 155px) 1fr;gap:clamp(22px,6vw,65px);padding:30px 0 38px;align-items:start}
+.profile-avatar-wrap{display:flex;justify-content:center;align-items:flex-start;padding-top:8px}
+.profile-avatar-wrap .avatar{width:clamp(90px,17vw,150px);height:clamp(90px,17vw,150px);border:2px solid #d8d8d8;background:#202d42;font-size:44px}
+.profile-details{min-width:0}
+.profile-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.profile-title-row h2{font-size:clamp(20px,3vw,27px);font-weight:400;margin:0 8px 0 0;overflow-wrap:anywhere}
+.profile-title-row button{width:auto;height:38px;padding:0 16px;border-radius:8px;font-size:13px}
+.profile-stats{display:flex;gap:clamp(18px,4vw,42px);margin:25px 0 20px;flex-wrap:wrap}
+.profile-stats div{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:14px}
+.profile-stats strong{font-weight:750}
+.profile-stats span{color:var(--muted)}
+.profile-bio{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.profile-display-name{font-weight:750}
+.profile-bio p{margin:3px 0 7px;white-space:pre-wrap}
+.profile-bio .note{margin:5px 0;font-size:12px}
+.profile-tabs{display:flex;justify-content:center;border-top:1px solid var(--line);height:54px}
+.profile-tabs span{display:flex;align-items:center;justify-content:center;min-width:150px;font-size:11px;letter-spacing:1px;color:var(--muted)}
+.profile-tabs .active-tab{border-top:1px solid var(--text);color:var(--text)}
+.creation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.empty-creations{grid-column:1/-1;min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:var(--muted)}
+.empty-creation-icon{width:58px;height:58px;border:2px solid var(--text);border-radius:50%;display:grid;place-items:center;font-size:30px;color:var(--text)}
+.empty-creations h3{color:var(--text);margin:14px 0 5px}
+.empty-creations p{max-width:330px;font-size:13px;line-height:1.6;margin:0}
+.edit-profile-panel{max-width:520px;margin:28px auto 0;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
+.edit-heading h2{margin:0 0 5px}
+.edit-heading p{color:var(--muted);font-size:14px;margin:0 0 20px}
+.edit-profile-panel .picture-upload{margin-bottom:22px}
+.edit-profile-panel .primary{margin-top:20px}
+.cancel-edit{margin-top:12px;width:100%}
+@media(max-width:520px){
+  main{width:92%;margin:20px auto 70px}
+  .profile-top{grid-template-columns:86px 1fr;gap:15px;padding:20px 0 26px}
+  .profile-avatar-wrap .avatar{width:78px;height:78px;font-size:28px}
+  .profile-title-row{gap:7px}
+  .profile-title-row h2{width:100%;font-size:21px;margin-bottom:3px}
+  .profile-title-row button{height:34px;padding:0 10px;font-size:12px}
+  .profile-stats{gap:12px;margin:18px 0 14px}
+  .profile-stats div{font-size:12px;gap:3px}
+  .profile-bio{font-size:13px}
+  .edit-profile-panel{padding:18px}
+}
+\n
+/* Give the signed-in profile more room */
+main{width:min(935px,92%);margin:30px auto 80px}
+\n
+/* OUR SEARCH creator profile */
+.creator-profile{width:100%;max-width:850px;margin:0 auto}
+.creator-identity{display:grid;grid-template-columns:160px minmax(0,1fr);gap:clamp(22px,5vw,58px);align-items:center;padding:28px 12px 22px}
+.profile-avatar-wrap{display:flex;align-items:center;justify-content:center}
+.profile-avatar-wrap .avatar{width:clamp(94px,15vw,148px);height:clamp(94px,15vw,148px);border:2px solid #34425a;background:#202d42;font-size:42px}
+.creator-heading{min-width:0}
+.creator-heading h2{font-size:clamp(23px,3.5vw,32px);font-weight:650;line-height:1.2;overflow-wrap:anywhere;margin:0 0 8px}
+.creator-handle{font-size:15px;color:var(--cyan);margin-bottom:9px;overflow-wrap:anywhere}
+.creator-bio{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.creator-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:19px 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.creator-stat{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;text-align:center}
+.creator-stat strong{font-size:22px;line-height:1.2}
+.creator-stat span{font-size:13px;color:var(--muted)}
+.creator-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:20px 8px}
+.creator-actions button{width:100%;min-height:44px;border-radius:10px;font-size:14px}
+.monthly-users{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:16px 18px;border:1px solid var(--line);border-radius:13px;background:rgba(17,23,37,.7)}
+.monthly-users span{font-size:14px;color:var(--muted)}
+.monthly-users strong{font-size:22px}
+.monthly-note{margin:8px 3px 25px}
+.creator-content-heading{display:flex;align-items:center;justify-content:center;gap:10px;padding:20px 10px;border-top:1px solid var(--line)}
+.creator-content-heading h3{margin:0;font-size:14px;letter-spacing:1.4px;text-transform:uppercase}
+.content-heading-icon{font-size:21px}
+.creation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.empty-creations{grid-column:1/-1;min-height:245px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--muted)}
+.empty-creation-icon{width:62px;height:62px;border:2px solid var(--text);border-radius:50%;display:grid;place-items:center;font-size:30px;color:var(--text)}
+.empty-creations h3{color:var(--text);margin:15px 0 6px}
+.empty-creations p{max-width:340px;font-size:13px;line-height:1.65;margin:0}
+@media(max-width:520px){
+  .creator-identity{grid-template-columns:88px minmax(0,1fr);gap:15px;padding:22px 0 20px}
+  .profile-avatar-wrap .avatar{width:78px;height:78px;font-size:28px}
+  .creator-heading h2{font-size:22px}
+  .creator-handle{font-size:13px}
+  .creator-bio{font-size:13px}
+  .creator-stats{padding:16px 0;gap:4px}
+  .creator-stat strong{font-size:20px}
+  .creator-stat span{font-size:12px}
+  .creator-actions{gap:7px;padding:16px 0}
+  .creator-actions button{font-size:12px;padding:10px 5px;min-height:42px}
+  .monthly-users{padding:14px}
+}
+\n
+.profile-ai-card {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--border-color, rgba(128,128,128,.18));
+  border-radius: 16px;
+  background: var(--card-bg, rgba(128,128,128,.045));
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  transition: border-color .2s ease, background .2s ease;
+}
+.profile-ai-card:hover {
+  border-color: var(--accent-color, rgba(128,128,128,.5));
+}
+.profile-ai-icon {
+  width: 112px;
+  min-width: 112px;
+  height: 96px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  font-weight: 700;
+  background: rgba(128,128,128,.13);
+}
+.profile-ai-content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+.profile-ai-card h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.profile-ai-card p {
+  margin: 0;
+  line-height: 1.45;
+  font-size: 13px;
+  opacity: .82;
+  overflow-wrap: anywhere;
+}
+.profile-ai-meta {
+  font-size: 12px;
+  opacity: .65;
+}
+.profile-ai-link {
+  display: inline-block;
+  width: fit-content;
+  margin-top: 2px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 650;
+}
+#creationGrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 480px) {
+  .profile-ai-card {
+    padding: 11px;
+    gap: 12px;
+  }
+  .profile-ai-icon {
+    width: 88px;
+    min-width: 88px;
+    height: 82px;
+    font-size: 29px;
+  }
+  .profile-ai-card h3 { font-size: 15px; }
+  .profile-ai-card p { font-size: 12px; }
+}
+
+</style>
+
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+
+</head>
+<body>
+<header>
+<a class="brand" href="/index.html">OUR SEARCH</a>
+<a href="/home1.html">Back to Home</a>
+</header>
+<main>
+<h1 id="pageHeading">Your profile</h1>
+<p class="subtitle" id="pageSubtitle">One account for your identity across OUR SEARCH.</p>
+
+<section class="panel" id="signedOut">
+<h2>Sign in or create your account</h2>
+<p class="subtitle">Use your email address to access your OUR SEARCH account.</p>
+
+<label for="authEmail">Email address</label>
+<input id="authEmail" type="email" autocomplete="email"
+       placeholder="you@example.com" required>
+
+<label for="authPassword">Password</label>
+<input id="authPassword" type="password" autocomplete="current-password"
+       minlength="8" placeholder="At least 8 characters" required>
+
+<div class="actions">
+<div>
+<button class="primary" id="emailLogin" type="button">Log in</button>
+<p class="hint">If you already have an account</p>
+</div>
+<div>
+<button class="secondary" id="createAccount" type="button">Sign in</button>
+<p class="hint">Create a new account</p>
+</div>
+</div>
+
+<p class="status" id="loginStatus" role="status"></p>
+<p class="note">Use a valid email address. New accounts may need email verification before you can sign in.</p>
+</section>
+
+<section class="profile-shell hidden" id="profilePanel">
+  <section class="creator-profile">
+    <div class="creator-identity">
+      <div class="profile-avatar-wrap">
+        <img class="avatar hidden" id="avatar" alt="Profile photo">
+        <div class="avatar" id="avatarFallback">U</div>
+      </div>
+
+      <div class="creator-heading">
+        <h2 id="profileHeading">Your name</h2>
+        <div class="creator-handle" id="profileUsername">@username</div>
+        <p class="creator-bio" id="profileBio">Welcome to my OUR SEARCH profile.</p>
+      </div>
+    </div>
+
+    <div class="creator-stats">
+      <div class="creator-stat">
+        <strong id="aiCardCount">0</strong>
+        <span>AI cards</span>
+      </div>
+      <div class="creator-stat">
+        <strong id="followerCount">0</strong>
+        <span>Followers</span>
+      </div>
+      <div class="creator-stat">
+        <strong id="followingCount">0</strong>
+        <span>Following</span>
+      </div>
+    </div>
+
+    <div class="creator-actions">
+      <button class="secondary" id="editProfile" type="button">Edit profile</button>
+      <button class="secondary" id="shareProfile" type="button">Share profile</button>
+      <button class="secondary signout-btn" id="signOut" type="button">Sign out</button>
+    </div>
+    <div class="status" id="shareStatus" role="status" aria-live="polite"></div>
+
+    <div class="monthly-users">
+      <span>Users this month</span>
+      <strong id="monthlyUserCount">0</strong>
+    </div>
+    <p class="hint monthly-note">Monthly platform usage will be connected to real OUR SEARCH analytics.</p>
+
+    <div class="ai-application-action">
+      <a class="secondary" href="/ai-studio.html">＋ Application for your AI</a>
+      <p class="hint">Upload your AI model or register an AI API to submit it for review.</p>
+    </div>
+    <div class="creator-content-heading">
+      <span class="content-heading-icon">▦</span>
+      <h3>AI cards</h3>
+    </div>
+
+    <div class="creation-grid" id="creationGrid">
+      <div class="empty-creations">
+        <div class="empty-creation-icon">▧</div>
+        <h3>Your AI cards will live here</h3>
+        <p>When you publish AI creations on OUR SEARCH, they can appear in this space.</p>
+      </div>
+    </div>
+
+    <div class="account-details-hidden hidden" aria-hidden="true">
+      <div id="emailText"></div>
+      <span id="userId"></span>
+    </div>
+  </section>
+
+  <div class="edit-profile-panel hidden" id="editProfilePanel">
+    <div class="edit-heading">
+      <h2>Edit profile</h2>
+      <p>Update how people see you on OUR SEARCH.</p>
+    </div>
+
+    <div class="picture-upload">
+      <label for="profilePicture">Profile picture</label>
+      <input id="profilePicture" type="file" accept="image/*">
+      <button class="secondary" id="uploadPicture" type="button">Upload picture</button>
+      <p class="hint">Choose an image from your device. Images must be smaller than 5 MB.</p>
+    </div>
+
+    <form id="profileForm">
+      <label for="username">Username</label>
+      <input id="username" name="username" maxlength="30"
+             pattern="[A-Za-z0-9_]{3,30}" required autocomplete="username"
+             placeholder="your_username">
+      <div class="hint">3–30 characters. Letters, numbers and underscores only. Must be unique.</div>
+
+      <label for="displayName">Display name</label>
+      <input id="displayName" name="displayName" maxlength="60"
+             required placeholder="Your name">
+
+      <label for="bio">Bio</label>
+      <textarea id="bio" name="bio" maxlength="160"
+                placeholder="Tell people a little about yourself (160 characters max)"></textarea>
+
+      <button class="primary" id="saveProfile" type="submit">Save profile</button>
+    </form>
+    <div class="status" id="profileStatus" role="status"></div>
+    <button class="secondary cancel-edit" id="cancelEditProfile" type="button">Cancel</button>
+  </div>
+</section>
+<footer>OUR SEARCH · Your account, your identity</footer>
+</main>
+
+<script src="/account-manager.js"></script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+// Add the project's public URL and publishable/anon key after configuring Supabase.
+// Never put a service-role or secret key in this browser file.
+const SUPABASE_URL = 'https://rxhyxmfayalrjmicsomm.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI';
+
+const signedOut = document.getElementById('signedOut');
+const profilePanel = document.getElementById('profilePanel');
+const loginStatus = document.getElementById('loginStatus');
+const profileStatus = document.getElementById('profileStatus');
+const loginButton = document.getElementById('emailLogin');
+const createAccountButton = document.getElementById('createAccount');
+const form = document.getElementById('profileForm');
+let supabase = null;
+let currentUser = null;
+let profileExists = false;
+let pendingAvatarUrl = '';
+
+function setStatus(element, message) {
+  element.textContent = message;
+}
+function showSignedOut(message = '') {
+  signedOut.classList.remove('hidden');
+  profilePanel.classList.add('hidden');
+  document.getElementById('pageHeading').classList.remove('hidden');
+  document.getElementById('pageSubtitle').classList.remove('hidden');
+  setStatus(loginStatus, message);
+}
+function showSignedIn() {
+  signedOut.classList.add('hidden');
+  profilePanel.classList.remove('hidden');
+  document.getElementById('pageHeading').classList.add('hidden');
+  document.getElementById('pageSubtitle').classList.add('hidden');
+}
+function validConfig() {
+  return SUPABASE_URL.startsWith('https://') &&
+    !SUPABASE_URL.includes('PASTE_') &&
+    SUPABASE_ANON_KEY.length > 20 &&
+    !SUPABASE_ANON_KEY.includes('PASTE_');
+}
+function safeUsername(value) {
+  return /^[A-Za-z0-9_]{3,30}$/.test(value);
+}
+
+async function loadProfileAIs(user) {
+  const grid = document.getElementById("creationGrid");
+  const count = document.getElementById("aiCardCount");
+  if (!grid || !count) return;
+
+  grid.replaceChildren();
+
+  function addCard(id, name, description, category, provider, href) {
+    const safeId = String(id);
+    const alreadyExists = Array.from(grid.children).some(
+      existingCard => existingCard.dataset.aiId === safeId
+    );
+    if (alreadyExists) return;
+
+    const card = document.createElement("article");
+    card.className = "profile-ai-card";
+    card.dataset.aiId = safeId;
+
+    const icon = document.createElement("div");
+    icon.className = "profile-ai-icon";
+    icon.textContent = name.trim().charAt(0).toUpperCase() || "A";
+
+    const title = document.createElement("h3");
+    title.textContent = name;
+
+    const details = document.createElement("p");
+    details.textContent = description || "Discover and use this AI on OUR SEARCH.";
+
+    const meta = document.createElement("div");
+    meta.className = "profile-ai-meta";
+    meta.textContent = [category || "AI Assistant", provider || "OUR SEARCH"]
+      .filter(Boolean).join(" · ");
+
+    const link = document.createElement("a");
+    link.className = "profile-ai-link";
+    link.href = href;
+    link.textContent = "Explore on OUR SEARCH";
+
+    const content = document.createElement("div");
+    content.className = "profile-ai-content";
+    content.append(title, details, meta, link);
+    card.append(icon, content);
+    grid.appendChild(card);
+  }
+
+  // My Qwen AI is a built-in AI, not a creator marketplace submission.
+  addCard(
+    "local-qwen-0.6b",
+    "My Qwen AI",
+    "Your on-device AI assistant powered by Qwen 3 0.6B.",
+    "On-device AI",
+    "OUR SEARCH",
+    "/home1.html"
+  );
+
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token || currentUser?.id !== user.id) {
+      count.textContent = "1";
+      return;
+    }
+
+    const response = await fetch("/api/creator-ai/mine", {
+      headers: {
+        "Accept": "application/json",
+        "Authorization": "Bearer " + session.access_token
+      },
+      cache: "no-store"
+    });
+
+    if (!response.ok) throw new Error("Could not load published AI cards.");
+
+    const result = await response.json();
+    if (!result.ok || !Array.isArray(result.ais)) {
+      throw new Error("Invalid AI card response.");
+    }
+
+    result.ais.forEach(ai => {
+      if (!ai || !ai.id || !ai.name) return;
+      addCard(
+        String(ai.id),
+        String(ai.name),
+        String(ai.description || ""),
+        String(ai.category || "AI Assistant"),
+        String(ai.provider || "Creator AI"),
+        "/home1.html"
+      );
+    });
+
+    count.textContent = String(grid.children.length);
+  } catch (error) {
+    console.warn("Could not load profile AI cards:", error);
+    count.textContent = String(grid.children.length);
+    setStatus(profileStatus, "Your built-in AI is shown, but published AI cards could not be loaded.");
+  }
+}
+
+async function loadProfile(user) {
+  currentUser = user;
+  pendingAvatarUrl = '';
+  showSignedIn();
+  await loadProfileAIs(user);
+
+  document.getElementById('userId').textContent = user.id;
+  document.getElementById('emailText').textContent = user.email || '';
+
+  const metadata = user.user_metadata || {};
+  const displayName = metadata.full_name || metadata.name || '';
+
+  document.getElementById('displayName').value = displayName;
+  document.getElementById('profileHeading').textContent = displayName || 'Complete your profile';
+  document.getElementById('profileUsername').textContent = '@username';
+  document.getElementById('profileBio').textContent = 'Welcome to my OUR SEARCH profile.';
+
+  const avatar = document.getElementById('avatar');
+  const fallback = document.getElementById('avatarFallback');
+  const photo = metadata.avatar_url || metadata.picture || '';
+
+  if (photo) {
+    avatar.src = photo;
+    avatar.classList.remove('hidden');
+    fallback.classList.add('hidden');
+  } else {
+    avatar.removeAttribute('src');
+    avatar.classList.add('hidden');
+    fallback.textContent = (displayName || user.email || 'U').charAt(0).toUpperCase();
+    fallback.classList.remove('hidden');
+  }
+
+  const editPanel = document.getElementById('editProfilePanel');
+  if (!supabase) {
+    editPanel.classList.remove('hidden');
+    return;
+  }
+
+  setStatus(profileStatus, 'Loading your profile…');
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('username, display_name, bio, avatar_url')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (error) {
+    editPanel.classList.remove('hidden');
+    setStatus(profileStatus, 'Could not load your saved profile: ' + error.message);
+    return;
+  }
+
+  profileExists = !!data;
+
+  if (data) {
+    document.getElementById('username').value = data.username || '';
+    document.getElementById('displayName').value = data.display_name || displayName;
+    document.getElementById('bio').value = data.bio || '';
+
+    const savedDisplayName = data.display_name || displayName;
+    document.getElementById('profileHeading').textContent =
+      savedDisplayName || 'Complete your profile';
+    document.getElementById('profileUsername').textContent =
+      data.username ? '@' + data.username : '@username';
+    document.getElementById('profileBio').textContent =
+      data.bio || 'Welcome to my OUR SEARCH profile.';
+
+    if (!data.avatar_url && !photo) {
+      fallback.textContent = (savedDisplayName || user.email || 'U').charAt(0).toUpperCase();
+      fallback.classList.remove('hidden');
+      avatar.classList.add('hidden');
+    }
+
+    pendingAvatarUrl = data.avatar_url || photo;
+
+    if (pendingAvatarUrl) {
+      avatar.src = pendingAvatarUrl;
+      avatar.classList.remove('hidden');
+      fallback.classList.add('hidden');
+    }
+
+    editPanel.classList.add('hidden');
+    setStatus(profileStatus, 'Profile loaded.');
+  } else {
+    document.getElementById('username').value = '';
+    document.getElementById('bio').value = '';
+    editPanel.classList.remove('hidden');
+    setStatus(profileStatus, 'Choose a unique username to finish setting up your profile.');
+  }
+}
+
+if (validConfig()) {
+  const accountStorageKey = window.ourSearchAuthStorageKey();
+      supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          storageKey: accountStorageKey,
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      window.ourSearchRegisterSession(session, accountStorageKey);
+      queueMicrotask(() => loadProfile(session.user));
+    } else {
+      currentUser = null;
+      profileExists = false;
+      showSignedOut();
+    }
+  });
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user) {
+    window.ourSearchRegisterSession(session, accountStorageKey);
+    await loadProfile(session.user);
+  }
+} else {
+  showSignedOut('Setup required: connect the real Supabase project before Google sign-in can work.');
+}
+
+loginButton.addEventListener('click', async () => {
+  if (!supabase) {
+    setStatus(loginStatus, 'Authentication is not configured. Please check the Supabase URL and public key.');
+    return;
+  }
+
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+
+  if (!email || !password) {
+    setStatus(loginStatus, 'Enter your email address and password.');
+    return;
+  }
+
+  loginButton.disabled = true;
+  createAccountButton.disabled = true;
+  setStatus(loginStatus, 'Signing in…');
+
+  try {
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+    if (error) throw error;
+    setStatus(loginStatus, 'Signed in successfully. Loading your profile…');
+  } catch (error) {
+    setStatus(loginStatus, error.message);
+  } finally {
+    loginButton.disabled = false;
+    createAccountButton.disabled = false;
+  }
+});
+
+createAccountButton.addEventListener('click', async () => {
+  if (!supabase) {
+    setStatus(loginStatus, 'Authentication is not configured. Please check the Supabase URL and public key.');
+    return;
+  }
+
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+
+  if (!email || !password) {
+    setStatus(loginStatus, 'Enter your email address and choose a password.');
+    return;
+  }
+  if (password.length < 8) {
+    setStatus(loginStatus, 'Your password must be at least 8 characters.');
+    return;
+  }
+
+  loginButton.disabled = true;
+  createAccountButton.disabled = true;
+  setStatus(loginStatus, 'Creating your account…');
+
+  try {
+    const addAccountFlow =
+      new URLSearchParams(window.location.search).get('add_account') === '1';
+    const verificationOrigin =
+      window.OUR_SEARCH_CONFIG?.backendUrl || window.location.origin;
+    const emailRedirectTo =
+      `${verificationOrigin}/profile.html${addAccountFlow ? '?add_account=1' : ''}`;
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo
+      }
+    });
+    if (error) throw error;
+
+    if (data.session) {
+      setStatus(loginStatus, 'Account created! Loading your profile…');
+    } else {
+      setStatus(loginStatus, 'Account created. Check your email for a verification link, then sign in.');
+    }
+  } catch (error) {
+    setStatus(loginStatus, error.message);
+  } finally {
+    loginButton.disabled = false;
+    createAccountButton.disabled = false;
+  }
+});
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!supabase || !currentUser) {
+    setStatus(profileStatus, 'Please sign in after authentication is configured.');
+    return;
+  }
+  const username = document.getElementById('username').value.trim().replace(/^@/, '');
+  const displayName = document.getElementById('displayName').value.trim();
+  const bio = document.getElementById('bio').value.trim();
+  if (!safeUsername(username)) {
+    setStatus(profileStatus, 'Username must be 3–30 characters using letters, numbers or underscores.');
+    return;
+  }
+  if (!displayName) {
+    setStatus(profileStatus, 'Please enter a display name.');
+    return;
+  }
+
+  const button = document.getElementById('saveProfile');
+  button.disabled = true;
+  setStatus(profileStatus, 'Saving profile…');
+  const payload = {
+    user_id: currentUser.id,
+    username,
+    display_name: displayName,
+    bio,
+    avatar_url: pendingAvatarUrl,
+    updated_at: new Date().toISOString()
+  };
+  const { error } = await supabase.from('profiles').upsert(payload, { onConflict: 'user_id' });
+  if (error) {
+    setStatus(profileStatus, error.code === '23505'
+      ? 'That username is already taken. Please choose another.'
+      : 'Could not save yet. Check the profiles table and its security policies are configured.');
+  } else {
+    profileExists = true;
+
+    document.getElementById('profileHeading').textContent = displayName;
+    document.getElementById('profileUsername').textContent = '@' + username;
+    document.getElementById('profileBio').textContent =
+      bio || 'Welcome to my OUR SEARCH profile.';
+
+    document.getElementById('editProfilePanel').classList.add('hidden');
+    setStatus(profileStatus, 'Profile saved successfully.');
+  }
+  button.disabled = false;
+});
+
+
+const shareStatus = document.getElementById('shareStatus');
+
+document.getElementById('shareProfile').addEventListener('click', async () => {
+  const shareUrl = window.location.href;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'OUR SEARCH profile', url: shareUrl });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      setStatus(shareStatus, 'Profile link copied. You can share it with others.');
+    } else {
+      window.prompt('Copy your OUR SEARCH profile link:', shareUrl);
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') {
+      setStatus(shareStatus, 'Unable to share automatically. You can copy this profile link: ' + shareUrl);
+    }
+  }
+});
+
+document.getElementById('editProfile').addEventListener('click', () => {
+  document.getElementById('editProfilePanel').classList.remove('hidden');
+  document.getElementById('editProfilePanel').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+});
+
+document.getElementById('cancelEditProfile').addEventListener('click', () => {
+  document.getElementById('editProfilePanel').classList.add('hidden');
+});
+
+document.getElementById('uploadPicture').addEventListener('click', async () => {
+  const input = document.getElementById('profilePicture');
+  const button = document.getElementById('uploadPicture');
+  const file = input.files?.[0];
+
+  if (!supabase || !currentUser) {
+    setStatus(profileStatus, 'Please sign in before uploading a profile picture.');
+    return;
+  }
+  if (!file) {
+    setStatus(profileStatus, 'Choose a picture from your device first.');
+    return;
+  }
+  if (!file.type.startsWith('image/')) {
+    setStatus(profileStatus, 'Please choose an image file.');
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    setStatus(profileStatus, 'Please choose an image smaller than 5 MB.');
+    return;
+  }
+
+  const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, '_');
+  const path = `${currentUser.id}/${Date.now()}-${safeName}`;
+
+  button.disabled = true;
+  setStatus(profileStatus, 'Uploading your picture…');
+
+  try {
+    const { error: uploadError } = await supabase.storage
+      .from('profile-pictures')
+      .upload(path, file, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: file.type
+      });
+
+    if (uploadError) throw uploadError;
+
+    // Record the successfully uploaded profile image.
+    const storageKey = 'our_search_storage_usage_v1';
+    let storageUsage = { files: 0, images: 0 };
+    try {
+      storageUsage = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    } catch (e) {}
+    storageUsage.files = Number(storageUsage.files) || 0;
+    storageUsage.images = Number(storageUsage.images) || 0;
+    storageUsage.images += file.size;
+    localStorage.setItem(storageKey, JSON.stringify(storageUsage));
+
+    const { data } = supabase.storage
+      .from('profile-pictures')
+      .getPublicUrl(path);
+
+    pendingAvatarUrl = data.publicUrl;
+
+    const avatar = document.getElementById('avatar');
+    avatar.src = pendingAvatarUrl;
+    avatar.classList.remove('hidden');
+    document.getElementById('avatarFallback').classList.add('hidden');
+
+    setStatus(profileStatus, 'Picture uploaded! Press Save profile to save it to your account.');
+  } catch (error) {
+    setStatus(profileStatus, `Picture upload failed: ${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById('signOut').addEventListener('click', async () => {
+  if (supabase) {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setStatus(profileStatus, `Sign out failed: ${error.message}`);
+      return;
+    }
+  }
+
+  const switched = window.ourSearchRemoveActiveAccount();
+  if (switched) {
+    location.replace('/profile.html');
+  } else {
+    showSignedOut('You have signed out.');
+  }
+});
+</script>
+</body>
+</html>

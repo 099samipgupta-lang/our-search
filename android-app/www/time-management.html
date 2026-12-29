@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>Time management — OUR SEARCH</title>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#111725;--line:#273247;--text:#f4f7ff;--muted:#9aa8c0;--accent:#2588ed}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,sans-serif}
+header{height:66px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{color:var(--accent);font-weight:850;letter-spacing:1.5px;text-decoration:none}
+.back{color:var(--muted);text-decoration:none;font-size:14px}
+main{width:min(680px,92%);margin:35px auto 70px}
+h1{font-size:29px;margin:0 0 25px}
+.section{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.item{display:flex;align-items:center;gap:14px;padding:19px 17px;min-height:82px;text-decoration:none;color:var(--text)}
+.item+.item{border-top:1px solid var(--line)}
+.info{flex:1;min-width:0}
+.name{font-size:15px;font-weight:650}
+.status{font-size:13px;color:var(--muted);margin-top:5px}
+.description{font-size:12px;color:var(--muted);line-height:1.5;margin-top:9px}
+.chevron{font-size:25px;color:var(--muted)}
+.item:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+</style>
+</head>
+<body>
+<header>
+<a class="brand" href="/home1.html">OUR SEARCH</a>
+<a class="back" href="/safety-wellbeing.html">← Safety &amp; wellbeing</a>
+</header>
+<main>
+<h1>Time management</h1>
+<section class="section">
+<a class="item" href="/quiet-hours.html">
+<span class="info">
+<span class="name">Quiet hours</span>
+<div class="status" id="quietStatus">Not scheduled</div>
+<div class="description">Schedule hours when OUR SEARCH can't be used.</div>
+</span>
+<span class="chevron">›</span>
+</a>
+<a class="item" href="/study-hours.html">
+<span class="info">
+<span class="name">Study hours</span>
+<div class="status" id="studyStatus">Not scheduled</div>
+<div class="description">Have OUR SEARCH ask questions and give hints before answering questions. Learn more</div>
+</span>
+<span class="chevron">›</span>
+</a>
+</section>
+</main>
+<script>
+(() => {
+  const quiet = JSON.parse(localStorage.getItem('our_search_quiet_hours') || 'null');
+  const study = JSON.parse(localStorage.getItem('our_search_study_hours') || 'null');
+  const quietEnabled = Array.isArray(quiet)
+    ? quiet.some(block => block.enabled)
+    : !!(quiet && quiet.enabled);
+
+  const studyEnabled = Array.isArray(study)
+    ? study.some(block => block.enabled)
+    : !!(study && study.enabled);
+
+  if (quietEnabled) document.getElementById('quietStatus').textContent = 'Scheduled';
+  if (studyEnabled) document.getElementById('studyStatus').textContent = 'Scheduled';
+})();
+</script>
+</body>
+</html>

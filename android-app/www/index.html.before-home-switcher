@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Our Search</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <div class="brand">
+        <div class="brand-icon"></div>
+        <span>Our Search</span>
+    </div>
+
+    <nav class="navigation">
+        <a class="active" href="/">Home</a>
+        <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">Explore</a>
+        <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">Topics</a>
+        <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">Discover</a>
+        <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">More</a>
+    </nav>
+
+    <div class="top-actions">
+        <button class="theme-button">☼</button>
+        <button class="signin-button">Sign In</button>
+    </div>
+
+</header>
+
+
+<main>
+
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <div class="eyebrow">OUR SEARCH</div>
+
+            <h1>
+                Explore what matters.<br>
+                <span>Discover more.</span>
+            </h1>
+
+            <p>
+                Real-time information. Deeper insights. A more connected world.
+            </p>
+
+            <button
+                class="main-search"
+                type="button"
+                aria-label="Open Our Search"
+            >
+
+                <span class="search-icon">⌕</span>
+
+                <span class="search-placeholder">
+                   What do you want to explore today?
+                </span>
+
+                <span class="search-submit">→</span>
+
+            </button>
+
+            <a class="world-explore-card" href="/3d-world.html"
+               aria-label="Visit the 3D Interactive World">
+                <span class="world-explore-icon" aria-hidden="true">◎</span>
+                <span class="world-explore-copy">
+                    <strong>3D Interactive World</strong>
+                    <span>Rotate the globe. Discover a world of possibilities.</span>
+                </span>
+                <span class="world-explore-action">Visit <span aria-hidden="true">↗</span></span>
+            </a>
+
+            <div class="category-row">
+
+                <button>🔥 Trending</button>
+                <button>▣ News</button>
+                <button>⚛ Science</button>
+                <button>▣ Technology</button>
+                <button>◎ World</button>
+                <button>🏆 Sports</button>
+                <button>▷ Entertainment</button>
+                <button>••• More</button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="dashboard">
+
+        <div class="world-news-space">
+        </div>
+
+
+        <aside class="topics-panel">
+
+            <div class="section-heading">
+                <h2>◈ Explore by Topic</h2>
+            </div>
+
+            <div class="topic-list">
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <span>⚛</span>
+                    <div>
+                        <strong>Science & Nature</strong>
+                        <small>The universe, life, earth and more</small>
+                    </div>
+                    <b>›</b>
+                </a>
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <span>▣</span>
+                    <div>
+                        <strong>Technology</strong>
+                        <small>Innovation, gadgets and beyond</small>
+                    </div>
+                    <b>›</b>
+                </a>
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <span>♥</span>
+                    <div>
+                        <strong>Health & Wellness</strong>
+                        <small>Better living, healthier you</small>
+                    </div>
+                    <b>›</b>
+                </a>
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <span>▤</span>
+                    <div>
+                        <strong>Business & Economy</strong>
+                        <small>Markets, money, opportunities</small>
+                    </div>
+                    <b>›</b>
+                </a>
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <span>◆</span>
+                    <div>
+                        <strong>Culture & Society</strong>
+                        <small>People, ideas, lifestyle</small>
+                    </div>
+                </a>
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <span>⌂</span>
+                    <div>
+                        <strong>Education</strong>
+                        <small>Learn, grow, achieve</small>
+                    </div>
+                </a>
+
+            </div>
+
+        </aside>
+
+
+        <div class="featured-panel">
+
+            <div class="featured-image"></div>
+
+            <div class="featured-content">
+
+                <small>FEATURED</small>
+
+                <h2>Discover the world beyond search</h2>
+
+                <p>
+                    Go deeper with connected topics, real-time updates
+                    and discoveries — all in one place.
+                </p>
+
+                <button>Start Exploring →</button>
+
+            </div>
+
+        </div>
+
+
+        <div class="popular-panel">
+
+            <div class="section-heading">
+                <h2>↗ Popular Searches</h2>
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">See all →</a>
+            </div>
+
+            <div class="popular-list">
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <strong>1</strong>
+                    <div>
+                        <b>James Webb telescope</b>
+                        <small>Space · Popular</small>
+                    </div>
+                </a>
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <strong>2</strong>
+                    <div>
+                        <b>Renewable energy</b>
+                        <small>Environment · Popular</small>
+                    </div>
+                </a>
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <strong>3</strong>
+                    <div>
+                        <b>Space technology</b>
+                        <small>Technology · Popular</small>
+                    </div>
+                </a>
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <strong>4</strong>
+                    <div>
+                        <b>World events</b>
+                        <small>World · Popular</small>
+                    </div>
+                </a>
+
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">
+                    <strong>5</strong>
+                    <div>
+                        <b>Science discoveries</b>
+                        <small>Science · Popular</small>
+                    </div>
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <aside class="join-panel">
+
+            <div class="join-icon">★</div>
+
+            <h2>Join a more informed world</h2>
+
+            <p>
+                Get personalized updates, save your favorite topics,
+                and be part of a curious global community.
+            </p>
+
+            <button>Create Free Account →</button>
+
+            <small>
+                Already have an account?
+                <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">Sign in</a>
+            </small>
+
+        </aside>
+
+    </section>
+
+</main>
+
+
+<footer>
+
+    <div class="footer-brand">
+        <div class="brand-icon"></div>
+        <strong>Our Search</strong>
+    </div>
+
+    <p>Better information. A brighter future.</p>
+
+    <div class="footer-links">
+        <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">About</a>
+        <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">Privacy</a>
+        <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">Terms</a>
+        <a href="javascript:void(0)" onclick="event.preventDefault(); event.stopPropagation();">Contact</a>
+    </div>
+
+</footer>
+
+    <script src="/app.js"></script>
+
+</body>
+</html>

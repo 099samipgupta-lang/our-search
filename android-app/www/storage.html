@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storage - OUR SEARCH</title>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<style>
+:root{--bg:#fff;--fg:#111;--muted:#777;--border:#e5e5e5;--track:#e8e8e8;--fill:#111}
+[data-theme="dark"],[data-appearance="dark"]{--bg:#07111f;--fg:#f4f8ff;--muted:#9eabc0;--border:#26364a;--track:#26364a;--fill:#f4f8ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,sans-serif}
+main{width:min(100% - 36px,680px);margin:auto;padding:34px 0 60px}
+h1{text-align:center;font-size:25px;margin:12px 0 34px}
+h2{font-size:25px;margin:0 0 20px}
+.track{height:13px;background:var(--track);border-radius:99px;overflow:hidden;margin-bottom:42px}
+.fill{height:100%;width:0;background:var(--fill);border-radius:99px}
+.list{border:1.5px solid var(--border);border-radius:27px;overflow:hidden}
+.item{width:100%;display:flex;align-items:center;gap:12px;padding:25px 26px;background:none;color:inherit;border:0;text-align:left;font:inherit;font-size:23px;cursor:pointer}
+.item+.item{border-top:1.5px solid var(--border)}
+.size{margin-left:auto;color:var(--muted);font-size:21px}
+.arrow{color:var(--muted);font-size:32px}
+.detail{display:none;margin-top:22px;border:1.5px solid var(--border);border-radius:22px;padding:22px}
+.detail.open{display:block}
+.detail-head{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.back{border:0;background:none;color:inherit;font-size:27px;cursor:pointer}
+.detail-title{font-size:21px;font-weight:650}
+.empty{text-align:center;color:var(--muted);padding:30px 10px 36px}
+@media(max-width:480px){main{padding-top:26px}h1{margin-bottom:30px}h2{font-size:23px}.item{padding:23px 22px;font-size:21px}.size{font-size:19px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Storage</h1>
+<section>
+<h2><span id="used">0 MB</span> of 512 MB used</h2>
+<div class="track" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="512" aria-valuenow="0">
+<div class="fill" id="fill"></div>
+</div>
+</section>
+<section class="list" id="categories">
+<button class="item" type="button" data-category="files">
+<span>Files</span><span class="size" id="filesSize">0 MB</span><span class="arrow">›</span>
+</button>
+<button class="item" type="button" data-category="images">
+<span>Images</span><span class="size" id="imagesSize">0 MB</span><span class="arrow">›</span>
+</button>
+</section>
+<section class="detail" id="detail" aria-live="polite">
+<div class="detail-head">
+<button class="back" id="back" type="button">‹</button>
+<div class="detail-title" id="detailTitle">Files</div>
+</div>
+<div class="empty" id="empty">No files stored yet.</div>
+</section>
+</main>
+<script>
+(() => {
+  const LIMIT = 512 * 1024 * 1024;
+  const KEY = 'our_search_storage_usage_v1';
+  const read = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) || '{}');
+      return {
+        files: Number.isFinite(v.files) && v.files > 0 ? v.files : 0,
+        images: Number.isFinite(v.images) && v.images > 0 ? v.images : 0
+      };
+    } catch (_) { return {files:0,images:0}; }
+  };
+  const mb = bytes => (bytes / 1048576).toFixed(2).replace(/\.00$/,'') + ' MB';
+  const render = () => {
+    const u = read(), total = u.files + u.images;
+    document.getElementById('used').textContent = mb(total);
+    document.getElementById('filesSize').textContent = mb(u.files);
+    document.getElementById('imagesSize').textContent = mb(u.images);
+    document.getElementById('fill').style.width = Math.min(100,total/LIMIT*100)+'%';
+    document.getElementById('progress').setAttribute('aria-valuenow',Math.min(512,total/1048576));
+  };
+  window.OUR_SEARCH_STORAGE = {
+    getUsage: read,
+    add(category,bytes) {
+      if (!['files','images'].includes(category) || !Number.isFinite(bytes) || bytes<=0) return false;
+      const u=read();
+      if(u.files+u.images+bytes>LIMIT) return false;
+      u[category]+=Math.floor(bytes);
+      localStorage.setItem(KEY,JSON.stringify(u));
+      render();
+      return true;
+    },
+    remove(category,bytes) {
+      if (!['files','images'].includes(category) || !Number.isFinite(bytes) || bytes<=0) return false;
+      const u=read();
+      u[category]=Math.max(0,u[category]-Math.floor(bytes));
+      localStorage.setItem(KEY,JSON.stringify(u));
+      render();
+      return true;
+    },
+    refresh:render
+  };
+  document.querySelectorAll('[data-category]').forEach(row=>{
+    row.addEventListener('click',()=>{
+      const c=row.dataset.category;
+      document.getElementById('detailTitle').textContent=c==='files'?'Files':'Images';
+      document.getElementById('empty').textContent=c==='files'?'No files stored yet.':'No images stored yet.';
+      document.getElementById('categories').style.display='none';
+      document.getElementById('detail').classList.add('open');
+    });
+  });
+  document.getElementById('back').addEventListener('click',()=>{
+    document.getElementById('detail').classList.remove('open');
+    document.getElementById('categories').style.display='';
+  });
+  window.addEventListener('storage',e=>{if(e.key===KEY)render();});
+  render();
+})();
+</script>
+</body>
+</html>

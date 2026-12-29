@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>Chat — OUR SEARCH</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101d30;--border:#23344b;--text:#f4f8ff;--muted:#9eabc0;--cyan:#48c7ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+button,input{font:inherit}
+button,a{cursor:pointer}
+button{color:inherit}
+header{position:sticky;top:0;z-index:5;background:#07111ff2;backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:15px 17px}
+.top{max-width:760px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:22px;font-weight:850;letter-spacing:-1px}.brand span{color:var(--cyan)}
+.icon-btn{width:42px;height:42px;border:1px solid var(--border);border-radius:50%;background:var(--panel);font-size:21px}
+.history-btn{width:44px;height:42px;border:0;background:transparent;display:grid;place-items:center;padding:7px}
+.history-btn svg{width:27px;height:27px;display:block}
+.history-backdrop{position:fixed;inset:0;z-index:30;background:#0009}
+.history-drawer{position:fixed;z-index:31;top:0;bottom:0;left:0;width:min(340px,86vw);background:var(--panel);border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column;gap:14px;box-shadow:12px 0 35px #0006}
+.history-drawer-head{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:800}
+.history-close{border:0;background:transparent;font-size:27px;padding:3px 9px}
+.history-new{width:100%;text-align:left;padding:12px;border:1px solid var(--border);border-radius:12px;background:#16364a;color:#70d7ff;font-weight:750}
+.history-list{display:flex;flex-direction:column;gap:7px;overflow:auto}
+.history-item{width:100%;text-align:left;padding:12px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--text)}
+.history-item:active{background:#1b3048}
+.history-item strong,.history-item span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-item span{font-size:12px;color:var(--muted);margin-top:4px}
+main{max-width:760px;margin:auto;padding:22px 16px 110px}
+h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}
+.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 22px}
+.search{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:0 14px;margin-bottom:19px}
+.search span{font-size:19px;color:var(--muted)}
+.search input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);padding:14px 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:5px;background:#0c1829;border:1px solid var(--border);border-radius:14px;margin-bottom:20px}
+.tab{border:0;border-radius:10px;background:transparent;padding:12px 8px;color:var(--muted);font-weight:700}
+.tab.active{background:#16364a;color:#70d7ff}
+.section-title{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:800;margin:22px 0 12px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:13px;background:var(--panel);border:1px solid var(--border);border-radius:14px}
+.avatar{flex:0 0 46px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#19354d;color:#77d9ff;font-size:20px;font-weight:800;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.details{min-width:0;flex:1}
+.name{font-weight:750;overflow-wrap:anywhere}
+.handle{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.arrow{font-size:20px;color:var(--muted)}
+.empty{padding:28px 18px;text-align:center;border:1px dashed #2a3b52;border-radius:15px;color:var(--muted);line-height:1.6;font-size:14px}
+.empty strong{display:block;color:var(--text);font-size:16px;margin-bottom:6px}
+.notice{margin-top:14px;border-radius:12px;padding:12px;background:#14263a;color:var(--muted);font-size:12px;line-height:1.55}
+.hidden{display:none!important}
+#conversation{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.convo-head{padding:12px 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.back{border:0;background:transparent;font-size:27px;padding:4px 8px}
+.convo-messages{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.bubble{align-self:flex-start;max-width:85%;background:var(--panel);border:1px solid var(--border);border-radius:16px 16px 16px 4px;padding:13px;line-height:1.5}
+.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.composer input{min-width:0;flex:1;border-radius:24px;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:12px 15px}
+.send{border:0;border-radius:50%;width:46px;background:var(--cyan);color:#07111f;font-weight:900;font-size:19px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:10;display:flex;justify-content:space-around;background:#0a1728f5;border-top:1px solid var(--border);padding:9px 5px max(9px,env(safe-area-inset-bottom))}
+nav a{flex:1;text-align:center;text-decoration:none;color:var(--muted);font-size:11px;display:flex;flex-direction:column;gap:4px;align-items:center}
+nav a span:first-child{font-size:21px}nav a.active{color:var(--cyan)}
+@media(min-width:600px){main{padding-top:30px}.item{padding:15px}}
+</style>
+
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+
+</head>
+<body>
+<header><div class="top">
+  <button class="icon-btn" id="newChat" aria-label="New chat">＋</button>
+</div></header>
+<main>
+  <h1>Messages</h1>
+  <p class="sub">Talk with people you know and AI you've discovered.</p>
+  <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Search people or your AI chats" autocomplete="off"></label>
+  <div class="tabs" role="tablist">
+    <button class="tab active" id="peopleTab" role="tab" aria-selected="true">♙ People</button>
+    <button class="tab" id="aiTab" role="tab" aria-selected="false">✦ AI Chats</button>
+  </div>
+  <section id="peoplePanel">
+    <div class="section-title">Find people</div>
+    <div id="peopleList" class="list">
+      <div class="empty"><strong>Find your people</strong>Search by username or display name to discover profiles.</div>
+    </div>
+    <div class="notice">People search uses public OUR SEARCH profiles. Private messaging will become available when secure message storage is connected.</div>
+  </section>
+  <section id="aiPanel" class="hidden">
+    <div class="section-title">Your AI conversations</div>
+    <div id="aiList" class="list"></div>
+    <div id="aiEmpty" class="empty"><strong>Your AI chats live here</strong>Discover an AI in Home 1 and tap its Chat button. That AI will appear here; the entire AI feed won't be loaded into your chats.</div>
+    <div class="notice">This page prepares the conversation interface. A working AI response requires connecting the selected assistant to its secure runtime.</div>
+  </section>
+</main>
+<nav aria-label="Main navigation">
+  <a href="/home1.html"><span>✦</span><span>Home 1</span></a>
+  <a href="/chat.html" class="active" aria-current="page"><span>☏</span><span>Chat</span></a>
+  <a href="/home1.html#storiesRow"><span>＋</span><span>Create</span></a>
+  <a href="/profile.html"><span>♙</span><span>Profile</span></a>
+  <a href="/"><span>⌕</span><span>Home 2</span></a>
+</nav>
+<section id="conversation" class="hidden" aria-label="Conversation">
+<div id="historyBackdrop" class="history-backdrop hidden"></div>
+<aside id="historyDrawer" class="history-drawer hidden" aria-label="Chat history" aria-hidden="true">
+  <div class="history-drawer-head">
+    <span>Chat history</span>
+    <button class="history-close" id="closeHistory" aria-label="Close history">×</button>
+  </div>
+  <button class="history-new" id="historyNewChat">＋ New chat</button>
+  <div id="creatorCapabilities" hidden style="padding:12px 14px;border-bottom:1px solid var(--border,#ddd);">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.08em;margin-bottom:9px;">OUR SEARCH SDK CAPABILITIES</div>
+    <div id="creatorCapabilityItems" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+  </div>
+  <div id="historyList" class="history-list"></div>
+  <div id="historyEmpty" class="empty"><strong>No conversations yet</strong>Your AI conversations will appear here.</div>
+</aside>
+
+  <div class="convo-head">
+    <button class="history-btn hidden" id="historyToggle" aria-label="View AI chat history" title="Chat history">
+      <svg viewBox="0 0 28 28" aria-hidden="true">
+        <path d="M4 9 H24 M4 17 H17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      </svg>
+    </button>
+    <button class="back" id="back" aria-label="Back to chats">‹</button>
+    <div class="avatar" id="convoAvatar">✦</div>
+    <div class="details"><div class="name" id="convoName">AI chat</div><div class="handle" id="convoType">OUR SEARCH</div></div>
+  </div>
+  <div class="convo-messages" id="messages"></div>
+  <form class="composer" id="composer">
+    <input id="messageInput" placeholder="Write a message..." autocomplete="off" aria-label="Write a message">
+    <button class="send" aria-label="Send message">➤</button>
+  </form>
+</section>
+<script type="module">
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+let chatSupabase=null;
+let activeTab='people', activeChat=null, profiles=[];
+const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const readChats=()=>{
+ try{
+  const stored=JSON.parse(localStorage.getItem('os_ai_chats')||'[]');
+  const chats=stored.filter(c=>Array.isArray(c.messages)?c.messages.length>0:!!c.lastMessage);
+  if(chats.length!==stored.length)localStorage.setItem('os_ai_chats',JSON.stringify(chats));
+  return chats;
+ }catch{return []}
+};
+const writeChats=items=>localStorage.setItem('os_ai_chats',JSON.stringify(items));
+function setTab(tab){
+ activeTab=tab;
+ $('peopleTab').classList.toggle('active',tab==='people');
+ $('aiTab').classList.toggle('active',tab==='ai');
+ $('peopleTab').setAttribute('aria-selected',String(tab==='people'));
+ $('aiTab').setAttribute('aria-selected',String(tab==='ai'));
+ $('peoplePanel').classList.toggle('hidden',tab!=='people');
+ $('aiPanel').classList.toggle('hidden',tab!=='ai');
+ $('search').placeholder=tab==='people'?'Search people by name or username':'Search your AI conversations';
+ $('search').value='';
+ if(tab==='people') renderPeople(); else renderAI();
+}
+function renderAI(){
+ const q=$('search').value.trim().toLowerCase();
+ const chats=readChats(), groups=[], seen=new Map();
+ chats.forEach(c=>{
+  const id=c.aiId||c.id;
+  const type=c.aiType||'local';
+  const key=type+':'+id;
+  if(!seen.has(key)){
+   seen.set(key,groups.length);
+   groups.push({id,name:c.name||'AI chat',type,conversationId:c.id});
+  }
+ });
+ const found=groups.filter(c=>(c.name+' '+c.id).toLowerCase().includes(q));
+ $('aiList').innerHTML=found.map(c=>`<button class="item" data-history="${safe(c.conversationId)}"><span class="avatar">✦</span><span class="details"><span class="name">${safe(c.name)}</span><span class="handle">Continue conversation</span></span><span class="arrow">›</span></button>`).join('');
+ $('aiEmpty').classList.toggle('hidden',found.length>0);
+ $('aiList').querySelectorAll('[data-history]').forEach(b=>b.addEventListener('click',()=>openAI(null,b.dataset.history)));
+}
+function renderHistory(){
+ const currentType=activeChat?.type==='ai'?activeChat.aiType:(params.get('type')==='creator'?'creator':'local');
+ const selectedAiId=activeChat?.type==='ai'?String(activeChat.aiId||''):(params.get('ai')||'');
+ const chats=readChats().filter(c=>{
+  const chatType=c.aiType||'local';
+  if(chatType!==currentType)return false;
+  if(selectedAiId&&String(c.aiId||c.id)===selectedAiId)return true;
+  return currentType==='local'&&selectedAiId==='local-qwen-0.6b'&&c.name==='My Qwen AI';
+ });
+ $('historyList').innerHTML=chats.map(c=>{
+  const last=c.messages&&c.messages.length?c.messages[c.messages.length-1].text:c.lastMessage||'Continue conversation';
+  return `<button class="history-item" data-history="${safe(c.id)}"><strong>${safe(c.name||'AI chat')}</strong><span>${safe(last)}</span></button>`;
+ }).join('');
+ $('historyEmpty').classList.toggle('hidden',chats.length>0);
+ $('historyList').querySelectorAll('[data-history]').forEach(b=>b.addEventListener('click',()=>{
+  closeHistory();
+  openAI(null,b.dataset.history);
+ }));
+}
+function openHistory(){
+ renderHistory();
+ $('historyDrawer').classList.remove('hidden');
+ $('historyBackdrop').classList.remove('hidden');
+ $('historyDrawer').setAttribute('aria-hidden','false');
+}
+function closeHistory(){
+ $('historyDrawer').classList.add('hidden');
+ $('historyBackdrop').classList.add('hidden');
+ $('historyDrawer').setAttribute('aria-hidden','true');
+}
+function renderPeople(){
+ const q=$('search').value.trim().toLowerCase();
+ const found=profiles.filter(p=>(p.username+' '+p.display_name).toLowerCase().includes(q));
+ $('peopleList').innerHTML=found.length?found.map(p=>`<button class="item" data-person="${safe(p.user_id)}"><span class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}" alt="">`:safe((p.display_name||p.username||'U')[0].toUpperCase())}</span><span class="details"><span class="name">${safe(p.display_name||p.username)}</span><span class="handle">@${safe(p.username)}</span></span><span class="arrow">›</span></button>`).join(''):`<div class="empty"><strong>${q?'No people found':'Find your people'}</strong>${q?'Try another name or username.':'Search by username or display name.'}</div>`;
+ $('peopleList').querySelectorAll('[data-person]').forEach(b=>b.addEventListener('click',()=>openPerson(b.dataset.person)));
+}
+function makeConversationId(){
+ return 'chat-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
+}
+let publishedCreatorAIs=[];
+
+function renderCreatorCapabilities(){
+ const panel=$('creatorCapabilities');
+ const items=$('creatorCapabilityItems');
+ if(!panel||!items)return;
+ panel.hidden=true;
+ items.innerHTML='';
+ if(!activeChat||activeChat.type!=='ai'||activeChat.aiType!=='creator')return;
+
+ const ai=publishedCreatorAIs.find(x=>String(x.id)===String(activeChat.aiId));
+ if(!ai||!ai.capabilities)return;
+
+ const labels=[
+  ['personalization','Personalization'],
+  ['memory','Memory'],
+  ['plugins','Plugins / Integrations']
+ ];
+ const enabled=labels.filter(([key])=>ai.capabilities[key]===true);
+ if(!enabled.length)return;
+
+ const destinations={
+  personalization:'/personalization.html',
+  memory:'/memory.html',
+  plugins:'/plugins.html'
+ };
+
+ items.innerHTML=enabled.map(([key,label])=>{
+  const url=destinations[key]
+   +'?creator_ai_id='+encodeURIComponent(activeChat.aiId)
+   +'&creator_ai_name='+encodeURIComponent(activeChat.name||'Creator AI')
+   +'&sdk_capability='+encodeURIComponent(key);
+
+  return `<a href="${url}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 12px;border:1px solid var(--border,#ddd);border-radius:10px;color:inherit;text-decoration:none;font-size:13px;font-weight:600;box-sizing:border-box;">
+   <span>✓ ${label}</span><span aria-hidden="true">›</span>
+  </a>`;
+ }).join('');
+ panel.hidden=false;
+}
+
+async function loadPublishedCreatorCapabilities(){
+ try{
+  const response=await fetch('/api/creator-ai/published');
+  if(!response.ok)return;
+  const data=await response.json();
+  if(data.ok&&Array.isArray(data.ais)){
+   publishedCreatorAIs=data.ais;
+   renderCreatorCapabilities();
+  }
+ }catch(error){
+  console.warn('Creator AI capabilities could not be loaded.',error);
+ }
+}
+
+function openAI(aiId,historyId=null,requestedName='',requestedType=''){
+ $('historyToggle').classList.remove('hidden');
+ let chats=readChats(), c=null, aiType='local';
+
+ if(historyId){
+  c=chats.find(x=>x.id===historyId);
+  if(!c)return;
+  if(!c.aiId)c.aiId=c.id;
+  aiId=c.aiId;
+  aiType=c.aiType||'local';
+ }else{
+  aiType=requestedType||(params.get('type')==='creator'?'creator':'local');
+  let previous=chats.find(x=>x.id===aiId&&!x.aiId&&aiType==='local');
+  if(previous){
+   previous.aiId=aiId;
+   previous.id=makeConversationId();
+   previous.aiType='local';
+   writeChats(chats);
+  }
+  const name=requestedName||chats.find(x=>(x.aiId||x.id)===aiId&&(x.aiType||'local')===aiType)?.name||'Selected AI';
+  c={id:makeConversationId(),aiId,aiType,name,messages:[]};
+ }
+ c.aiType=aiType;
+ writeChats(chats);
+ activeChat={type:'ai',id:c.id,aiId:c.aiId||aiId,aiType,name:c.name,conversation:c};
+ renderCreatorCapabilities();
+ $('convoName').textContent=c.name;
+ $('convoType').textContent=aiType==='creator'?'CREATOR AI':'ON-DEVICE QWEN AI';
+ $('convoAvatar').textContent='✦';
+ showConversation(c.messages||[],aiType==='creator'?'Creator AI connection selected. Send a message to start chatting.':'Local Qwen is connected through your phone. Send a message to start chatting.');
+}
+function openPerson(id){
+ closeHistory();$('historyToggle').classList.add('hidden');
+ const p=profiles.find(x=>x.user_id===id);if(!p)return;
+ activeChat={type:'person',id:p.user_id,name:p.display_name||p.username};
+ $('convoName').textContent=activeChat.name;$('convoType').textContent='@'+p.username;
+ $('convoAvatar').textContent=(activeChat.name[0]||'U').toUpperCase();
+ showConversation([],`You opened @${p.username}. Secure private messaging has not been connected yet, so messages cannot be delivered.`);
+}
+function showConversation(items,intro){
+ $('messages').innerHTML=`<div class="bubble">${safe(intro)}</div>`+(items||[]).map(m=>`<div class="bubble">${safe(m.text)}</div>`).join('');
+ $('conversation').classList.remove('hidden');
+ $('messageInput').placeholder=activeChat?.type==='ai'
+  ?(activeChat.aiType==='creator'?'Message '+activeChat.name:'Message your local Qwen AI')
+  :'Message this person (messaging not connected)';
+ $('messageInput').focus();
+ $('messages').scrollTop=$('messages').scrollHeight;
+}
+$('back').addEventListener('click',()=>{$('conversation').classList.add('hidden');activeChat=null;renderCreatorCapabilities();});
+$('peopleTab').addEventListener('click',()=>setTab('people'));
+$('aiTab').addEventListener('click',()=>setTab('ai'));
+$('search').addEventListener('input',()=>activeTab==='people'?renderPeople():renderAI());
+$('newChat').addEventListener('click',()=>setTab('people'));
+$('historyToggle').addEventListener('click',openHistory);
+$('closeHistory').addEventListener('click',closeHistory);
+$('historyBackdrop').addEventListener('click',closeHistory);
+$('historyNewChat').addEventListener('click',()=>{closeHistory();setTab('people');});
+
+$('composer').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const input=$('messageInput'), text=input.value.trim();
+ if(!text||!activeChat)return;
+ if(activeChat.type!=='ai'){input.value='';return;}
+ const chats=readChats(), c=activeChat.conversation;
+ if(!c)return;
+ c.messages=c.messages||[];
+ c.messages.push({role:'user',text});
+ const existingIndex=chats.findIndex(x=>x.id===c.id);
+ if(existingIndex>=0)chats.splice(existingIndex,1);
+ chats.unshift(c);
+ writeChats(chats);
+ input.value='';
+ $('messages').innerHTML+=`<div class="bubble">${safe(text)}</div>`;
+ $('messages').scrollTop=$('messages').scrollHeight;
+ const send=$('composer').querySelector('button');
+ send.disabled=true;
+ const waiting=document.createElement('div');
+ waiting.className='bubble';waiting.textContent=activeChat.aiType==='creator'?'Creator AI is thinking…':'Qwen is thinking…';
+ $('messages').appendChild(waiting);
+ try{
+  const isCreatorAI=activeChat.aiType==='creator';
+  const requestHeaders={'Content-Type':'application/json'};
+  let requestBody;
+
+  if(isCreatorAI){
+   if(!chatSupabase)throw new Error('Sign-in is required to use creator AIs.');
+   const {data:sessionData,error:sessionError}=await chatSupabase.auth.getSession();
+   const accessToken=sessionData?.session?.access_token;
+   if(sessionError||!accessToken)throw new Error('Your session expired. Please sign in again.');
+   requestHeaders.Authorization='Bearer '+accessToken;
+   requestBody={
+    ai_id:activeChat.aiId,
+    messages:c.messages.map(m=>({role:m.role||'user',content:m.text}))
+   };
+  }else{
+   requestBody={
+    messages:c.messages.map(m=>({role:m.role||'user',text:m.text})),
+    max_tokens:192
+   };
+  }
+
+  const response=await fetch(isCreatorAI?'/api/creator-ai/chat':'/ai/chat',{
+   method:'POST',
+   headers:requestHeaders,
+   body:JSON.stringify(requestBody)
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'AI server returned HTTP '+response.status);
+  const answer=(data.response||data.choices?.[0]?.message?.content||'')
+   .replace(/<think>[\s\S]*?<\/think>/gi,'')
+   .trim();
+  if(!answer)throw new Error('The AI server returned no reply.');
+  c.messages.push({role:'assistant',text:answer});
+  waiting.remove();
+  $('messages').innerHTML+=`<div class="bubble">${safe(answer)}</div>`;
+  writeChats(chats);
+ }catch(err){
+  waiting.textContent=(activeChat.aiType==='creator'?'Could not reach creator AI: ':'Could not reach local Qwen: ')+err.message+(activeChat.aiType==='creator'?'':'. Keep the Qwen server running on this phone and allow the browser to connect to localhost.');
+  writeChats(chats);
+ }finally{
+  send.disabled=false;
+  $('messages').scrollTop=$('messages').scrollHeight;
+  input.focus();
+ }
+});
+loadPublishedCreatorCapabilities();
+const aiId=params.get('ai'), aiName=params.get('name');
+if(aiId){
+ setTab('ai');openAI(aiId,null,aiName||'Selected AI');
+}else setTab('people');
+try{
+ const config=await fetch('/profiles_setup.sql',{method:'HEAD'}).catch(()=>null);
+ // Profile search is enabled below only when the public Supabase config is supplied.
+ const response=await fetch('/profile.html');
+ if(response.ok){
+  const html=await response.text();
+  const url=html.match(/SUPABASE_URL\s*=\s*['"]([^'"]+)/);
+  const key=html.match(/SUPABASE_ANON_KEY\s*=\s*['"]([^'"]+)/);
+  if(url&&key){
+   await new Promise((resolve, reject) => {
+    if (window.ourSearchAuthStorageKey) return resolve();
+    const script=document.createElement('script');
+    script.src='/account-manager.js';
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('Account manager failed to load.'));
+    document.head.appendChild(script);
+   });
+   const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');
+   chatSupabase=createClient(url[1],key[1],{
+    auth:{
+     storageKey:window.ourSearchAuthStorageKey(),
+     persistSession:true,
+     autoRefreshToken:true,
+     detectSessionInUrl:true
+    }
+   });
+   const {data}=await chatSupabase.from('profiles').select('user_id,username,display_name,avatar_url').limit(100);
+   profiles=data||[];renderPeople();
+  }
+ }
+}catch(e){console.warn('Profile search unavailable until configured.',e);}
+</script>
+<script src="/account-manager.js"></script>
+</body>
+</html>

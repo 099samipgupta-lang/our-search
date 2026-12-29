@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parental controls | OUR SEARCH</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10141d;color:#f3f4f6;font-family:Arial,sans-serif}
+.container{max-width:620px;margin:0 auto;padding:28px 20px 60px}
+.top{display:flex;align-items:center;gap:16px;margin-bottom:34px}
+.back{border:0;background:transparent;color:#fff;font-size:27px;cursor:pointer}
+h1{font-size:27px;margin:0 0 18px;font-weight:650}
+p{color:#b8c0ce;line-height:1.65;font-size:15px}
+.learn{color:#a9c7ff;text-decoration:none;display:inline-block;margin:10px 0 24px;font-size:14px}
+.primary{width:100%;border:0;border-radius:12px;padding:15px;background:#e8edf8;color:#10141d;font-size:15px;font-weight:650;cursor:pointer}
+.secondary{width:100%;border:1px solid #414b5d;border-radius:12px;padding:14px;background:transparent;color:#f3f4f6;font-size:15px;cursor:pointer}
+.panel{background:#1b2230;border:1px solid #30394a;border-radius:14px;padding:17px;margin:20px 0}
+.panel h3{font-size:16px;margin:0 0 8px}
+.section{margin:25px 0}
+.section-title{font-size:15px;font-weight:650;margin-bottom:12px}
+.switch{display:flex;gap:8px;background:#1b2230;padding:5px;border-radius:11px;margin:12px 0 18px}
+.switch button{flex:1;padding:11px;border:0;border-radius:8px;background:transparent;color:#c3cada;cursor:pointer}
+.switch button.active{background:#39465d;color:white}
+input[type="text"],input[type="email"],input[type="tel"]{width:100%;padding:15px;background:#171d29;border:1px solid #414b5d;border-radius:10px;color:white;font-size:15px;outline:none}
+input:focus{border-color:#91b6ff}
+.field-label{display:block;font-size:14px;margin:17px 0 9px}
+.choice{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #394355;border-radius:11px;margin:10px 0;cursor:pointer}
+.choice input{margin-top:4px;accent-color:#9bbcff}
+.choice strong{display:block;font-size:14px;margin-bottom:5px}
+.choice small{color:#aeb8c8;line-height:1.5}
+details{border-top:1px solid #30394a;padding:17px 0}
+summary{cursor:pointer;font-size:15px;font-weight:600}
+.notice{font-size:13px;color:#aeb8c8;line-height:1.55;margin:18px 0}
+.status{margin-top:16px;color:#c4d7ff;font-size:14px;line-height:1.5}
+.hidden{display:none}
+</style>
+
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+
+</head>
+<body>
+<div class="container">
+  <div class="top">
+    <button class="back" id="backButton" aria-label="Back">‹</button>
+    <span>OUR SEARCH</span>
+  </div>
+
+  <section id="introScreen">
+    <h1>Parental controls</h1>
+    <p>Parents and teens can link their accounts, giving parents tools to adjust certain features, set limits, and add safeguards that work for their family.</p>
+    <a class="learn" href="#introLearn">Learn more</a>
+    <div class="panel hidden" id="introLearn">
+      <h3>About family linking</h3>
+      <p>Family linking is intended to help parents or guardians guide a teen's experience. Account linking and parental controls are not active in this preview.</p>
+    </div>
+    <button class="primary" id="addFamilyButton">Add family member</button>
+  </section>
+
+  <section id="inviteScreen" class="hidden">
+    <h1>Invite family member</h1>
+    <div class="section">
+      <div class="section-title">Invite by</div>
+      <div class="switch">
+        <button type="button" class="active" id="emailTab">Email</button>
+        <button type="button" id="phoneTab">Phone</button>
+      </div>
+      <label class="field-label" id="contactLabel" for="contactValue">Email</label>
+      <input id="contactValue" type="email" placeholder="name@email.com" autocomplete="off">
+    </div>
+
+    <div class="section">
+      <div class="section-title">This person is</div>
+      <label class="choice">
+        <input type="radio" name="relationship" value="parent" checked>
+        <span><strong>My parent or guardian</strong>
+        <small>Your parent or guardian may be able to adjust certain features, set time limits, and add safeguards to help guide your experience.</small></span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="relationship" value="child">
+        <span><strong>My child</strong>
+        <small>You may be able to help guide your child's experience through family controls.</small></span>
+      </label>
+    </div>
+
+    <p>If your family member is new to OUR SEARCH, they will be asked to create an account.</p>
+    <p>We won't share details of your conversations with your family member, except in certain rare safety circumstances. Family members will be able to unlink their accounts.</p>
+
+    <details>
+      <summary>Learn more</summary>
+      <p>Family linking is designed to support families while respecting individual privacy. The exact controls, privacy protections, and safety processes will be explained before this feature becomes available.</p>
+    </details>
+
+    <p class="notice">Preview only: invitations are not currently available. Do not enter real contact information. Nothing entered here will be sent or saved.</p>
+    <button class="primary" id="sendButton">Send</button>
+    <div class="status" id="statusMessage" role="status"></div>
+  </section>
+</div>
+
+<script>
+const introScreen = document.getElementById('introScreen');
+const inviteScreen = document.getElementById('inviteScreen');
+const backButton = document.getElementById('backButton');
+const contactValue = document.getElementById('contactValue');
+const contactLabel = document.getElementById('contactLabel');
+const emailTab = document.getElementById('emailTab');
+const phoneTab = document.getElementById('phoneTab');
+let inviteType = 'email';
+
+document.getElementById('addFamilyButton').addEventListener('click', () => {
+  introScreen.classList.add('hidden');
+  inviteScreen.classList.remove('hidden');
+  backButton.style.visibility = 'visible';
+});
+
+backButton.addEventListener('click', () => {
+  if (!inviteScreen.classList.contains('hidden')) {
+    inviteScreen.classList.add('hidden');
+    introScreen.classList.remove('hidden');
+    document.getElementById('statusMessage').textContent = '';
+  } else {
+    window.location.href = '/profile-settings.html';
+  }
+});
+
+function setInviteType(type) {
+  inviteType = type;
+  const isEmail = type === 'email';
+  emailTab.classList.toggle('active', isEmail);
+  phoneTab.classList.toggle('active', !isEmail);
+  contactLabel.textContent = isEmail ? 'Email' : 'Phone';
+  contactValue.type = isEmail ? 'email' : 'tel';
+  contactValue.placeholder = isEmail ? 'name@email.com' : '+1 (201) 555-0123';
+  contactValue.value = '';
+}
+emailTab.addEventListener('click', () => setInviteType('email'));
+phoneTab.addEventListener('click', () => setInviteType('phone'));
+
+document.getElementById('sendButton').addEventListener('click', () => {
+  document.getElementById('statusMessage').textContent =
+    'Invitations are not available yet. Nothing was sent or saved.';
+});
+</script>
+</body>
+</html>

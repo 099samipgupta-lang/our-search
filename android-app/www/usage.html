@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/native-config.js"></script>
+<script src="/native-api-bridge.js"></script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usage and limits — OUR SEARCH</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#25334a;--text:#edf4ff;--muted:#91a1b9;--accent:#55c8f2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+main{max-width:720px;width:calc(100% - 32px);margin:35px auto 70px}
+header{display:flex;align-items:center;gap:15px;margin-bottom:28px}
+a{color:var(--muted);text-decoration:none;font-size:25px}h1{font-size:26px;margin:0}
+h2{font-size:18px;margin:0 0 16px}.subtitle,.muted{color:var(--muted);line-height:1.6;font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0}
+.metric{font-size:36px;font-weight:750;margin:10px 0}
+.row{display:flex;justify-content:space-between;gap:15px;padding:14px 0;border-top:1px solid var(--line)}
+.value{text-align:right;color:var(--muted);font-size:14px}
+.event{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.event small{color:var(--muted)}
+.status{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:6px 10px;color:var(--muted);font-size:12px}
+</style>
+
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+
+</head>
+<body><main>
+<header><a href="/profile-settings.html">‹</a><h1>Usage and limits</h1></header>
+<p class="subtitle">Understand your OUR SEARCH activity and available usage features.</p>
+<section class="panel">
+<h2>Creator AI activity</h2><span class="status">Activity tracking active</span>
+<div class="metric" id="recentCount">—</div>
+<p class="muted">Recorded successful Creator AI chats in the available activity history.</p>
+<div class="row"><span>This calendar month</span><span class="value" id="monthCount">—</span></div>
+<div class="row"><span>Tracking coverage</span><span class="value">Creator AI chats</span></div>
+<p class="muted">Usage limits aren't configured yet. Activity tracking currently covers successful Creator AI chats, not every OUR SEARCH feature. The history is limited to the latest 1,000 events.</p>
+<p class="muted" id="message">Loading your activity…</p>
+</section>
+<section class="panel"><h2>Recent activity</h2><div id="activityList" class="muted">Loading…</div></section>
+<section class="panel"><h2>Credits</h2>
+<div class="row"><span>Available credits</span><span class="value">Not available yet</span></div>
+<p class="muted">Credits can extend usage beyond plan limits once plans and credit purchases are introduced.</p>
+<div class="row"><span>Automatic recharge</span><span class="value">Not available yet</span></div>
+</section>
+<section class="panel"><h2>Reset information</h2>
+<p class="muted">No usage limit resets are available at this time. Recorded activity is historical and does not reset monthly.</p>
+</section>
+</main>
+<script src="/account-manager.js"></script>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://rxhyxmfayalrjmicsomm.supabase.co','sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI',{auth:{storageKey:window.ourSearchAuthStorageKey(),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const recent=document.getElementById('recentCount');
+const monthly=document.getElementById('monthCount');
+const list=document.getElementById('activityList');
+const message=document.getElementById('message');
+const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadUsage(){
+ try{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session){message.textContent='Please sign in to view your usage.';list.textContent='Sign in to see activity.';return;}
+  const response=await fetch('/api/creator-ai/usage',{headers:{Authorization:'Bearer '+session.access_token}});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.error||'Unable to load usage');
+  const events=Array.isArray(data.events)?data.events:[];
+  const now=new Date();
+  const monthEvents=events.filter(e=>{const d=new Date(e.created_at);return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();});
+  recent.textContent=events.length.toLocaleString();
+  monthly.textContent=monthEvents.length.toLocaleString();
+  message.textContent='Showing up to the latest 1,000 recorded successful Creator AI chats.';
+  list.innerHTML=events.length?events.slice(0,20).map(e=>'<div class="event"><span>Creator AI chat</span><small>'+escapeHTML(new Date(e.created_at).toLocaleString())+'</small></div>').join(''):'No Creator AI chat activity has been recorded yet.';
+ }catch(e){message.textContent='Could not load usage information. Please try again later.';list.textContent='Activity is temporarily unavailable.';console.error(e);}
+}
+loadUsage();
+</script></body></html>
