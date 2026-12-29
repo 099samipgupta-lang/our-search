@@ -237,9 +237,22 @@ function renderCreatorCapabilities(){
  const enabled=labels.filter(([key])=>ai.capabilities[key]===true);
  if(!enabled.length)return;
 
- items.innerHTML=enabled.map(([,label])=>
-  `<span style="font-size:12px;padding:6px 9px;border:1px solid var(--border,#ddd);border-radius:20px;">✓ ${label}</span>`
- ).join('');
+ const destinations={
+  personalization:'/personalization.html',
+  memory:'/memory.html',
+  plugins:'/plugins.html'
+ };
+
+ items.innerHTML=enabled.map(([key,label])=>{
+  const url=destinations[key]
+   +'?creator_ai_id='+encodeURIComponent(activeChat.aiId)
+   +'&creator_ai_name='+encodeURIComponent(activeChat.name||'Creator AI')
+   +'&sdk_capability='+encodeURIComponent(key);
+
+  return `<a href="${url}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 12px;border:1px solid var(--border,#ddd);border-radius:10px;color:inherit;text-decoration:none;font-size:13px;font-weight:600;box-sizing:border-box;">
+   <span>✓ ${label}</span><span aria-hidden="true">›</span>
+  </a>`;
+ }).join('');
  panel.hidden=false;
 }
 
