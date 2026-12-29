@@ -409,13 +409,29 @@ try{
   const url=html.match(/SUPABASE_URL\s*=\s*['"]([^'"]+)/);
   const key=html.match(/SUPABASE_ANON_KEY\s*=\s*['"]([^'"]+)/);
   if(url&&key){
+   await new Promise((resolve, reject) => {
+    if (window.ourSearchAuthStorageKey) return resolve();
+    const script=document.createElement('script');
+    script.src='/account-manager.js';
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('Account manager failed to load.'));
+    document.head.appendChild(script);
+   });
    const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');
-   chatSupabase=createClient(url[1],key[1]);
+   chatSupabase=createClient(url[1],key[1],{
+    auth:{
+     storageKey:window.ourSearchAuthStorageKey(),
+     persistSession:true,
+     autoRefreshToken:true,
+     detectSessionInUrl:true
+    }
+   });
    const {data}=await chatSupabase.from('profiles').select('user_id,username,display_name,avatar_url').limit(100);
    profiles=data||[];renderPeople();
   }
  }
 }catch(e){console.warn('Profile search unavailable until configured.',e);}
 </script>
+<script src="/account-manager.js"></script>
 </body>
 </html>

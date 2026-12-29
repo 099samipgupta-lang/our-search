@@ -159,12 +159,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </section>
 </main>
 
+<script src="/account-manager.js"></script>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = "https://rxhyxmfayalrjmicsomm.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI";
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: window.ourSearchAuthStorageKey(), persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 
 const signedOut = document.getElementById("signedOut");
 const studio = document.getElementById("studio");

@@ -356,6 +356,7 @@ main{width:min(935px,92%);margin:30px auto 80px}
 <footer>OUR SEARCH · Your account, your identity</footer>
 </main>
 
+<script src="/account-manager.js"></script>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -591,9 +592,18 @@ async function loadProfile(user) {
 }
 
 if (validConfig()) {
-  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const accountStorageKey = window.ourSearchAuthStorageKey();
+      supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          storageKey: accountStorageKey,
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
   supabase.auth.onAuthStateChange((_event, session) => {
     if (session?.user) {
+      window.ourSearchRegisterSession(session, accountStorageKey);
       queueMicrotask(() => loadProfile(session.user));
     } else {
       currentUser = null;
@@ -602,7 +612,10 @@ if (validConfig()) {
     }
   });
   const { data: { session } } = await supabase.auth.getSession();
-  if (session?.user) await loadProfile(session.user);
+  if (session?.user) {
+    window.ourSearchRegisterSession(session, accountStorageKey);
+    await loadProfile(session.user);
+  }
 } else {
   showSignedOut('Setup required: connect the real Supabase project before Google sign-in can work.');
 }
@@ -663,9 +676,17 @@ createAccountButton.addEventListener('click', async () => {
   setStatus(loginStatus, 'Creating your account…');
 
   try {
+    const addAccountFlow =
+      new URLSearchParams(window.location.search).get('add_account') === '1';
+    const emailRedirectTo =
+      `${window.location.origin}/profile.html${addAccountFlow ? '?add_account=1' : ''}`;
+
     const { data, error } = await supabase.auth.signUp({
       email,
-      password
+      password,
+      options: {
+        emailRedirectTo
+      }
     });
     if (error) throw error;
 
@@ -802,6 +823,17 @@ document.getElementById('uploadPicture').addEventListener('click', async () => {
 
     if (uploadError) throw uploadError;
 
+    // Record the successfully uploaded profile image.
+    const storageKey = 'our_search_storage_usage_v1';
+    let storageUsage = { files: 0, images: 0 };
+    try {
+      storageUsage = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    } catch (e) {}
+    storageUsage.files = Number(storageUsage.files) || 0;
+    storageUsage.images = Number(storageUsage.images) || 0;
+    storageUsage.images += file.size;
+    localStorage.setItem(storageKey, JSON.stringify(storageUsage));
+
     const { data } = supabase.storage
       .from('profile-pictures')
       .getPublicUrl(path);
@@ -822,8 +854,20 @@ document.getElementById('uploadPicture').addEventListener('click', async () => {
 });
 
 document.getElementById('signOut').addEventListener('click', async () => {
-  if (supabase) await supabase.auth.signOut();
-  showSignedOut('You have signed out.');
+  if (supabase) {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setStatus(profileStatus, `Sign out failed: ${error.message}`);
+      return;
+    }
+  }
+
+  const switched = window.ourSearchRemoveActiveAccount();
+  if (switched) {
+    location.replace('/profile.html');
+  } else {
+    showSignedOut('You have signed out.');
+  }
 });
 </script>
 </body>

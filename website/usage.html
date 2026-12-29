@@ -46,9 +46,10 @@ h2{font-size:18px;margin:0 0 16px}.subtitle,.muted{color:var(--muted);line-heigh
 <p class="muted">No usage limit resets are available at this time. Recorded activity is historical and does not reset monthly.</p>
 </section>
 </main>
+<script src="/account-manager.js"></script>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
-const supabase=createClient('https://rxhyxmfayalrjmicsomm.supabase.co','sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI');
+const supabase=createClient('https://rxhyxmfayalrjmicsomm.supabase.co','sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI',{auth:{storageKey:window.ourSearchAuthStorageKey(),persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const recent=document.getElementById('recentCount');
 const monthly=document.getElementById('monthCount');
 const list=document.getElementById('activityList');
