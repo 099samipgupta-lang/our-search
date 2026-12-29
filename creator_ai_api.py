@@ -738,7 +738,7 @@ def handle_list_published_creator_ais(handler):
         rows = _creator_db_get(
             "ai_submissions",
             {
-                "select": "id,name,description,category,api_provider,created_at",
+                "select": "id,name,description,category,api_provider,created_at,personalization_enabled,memory_enabled,plugins_enabled",
                 "status": "eq.published",
                 "submission_type": "eq.api_connection",
                 "order": "created_at.desc",
@@ -756,6 +756,11 @@ def handle_list_published_creator_ais(handler):
                 "description": str(row.get("description", "")),
                 "category": str(row.get("category", "")),
                 "provider": str(row.get("api_provider", "")),
+                "capabilities": {
+                    "personalization": row.get("personalization_enabled") is True,
+                    "memory": row.get("memory_enabled") is True,
+                    "plugins": row.get("plugins_enabled") is True,
+                },
             })
 
         handler.send_json(200, {"ok": True, "ais": public_ais})
