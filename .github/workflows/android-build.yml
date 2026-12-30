@@ -38,7 +38,16 @@ jobs:
 
       - name: Build Android APK
         working-directory: android-app
+        env:
+          OUR_SEARCH_KEYSTORE_BASE64: ${{ secrets.OUR_SEARCH_KEYSTORE_BASE64 }}
+          OUR_SEARCH_KEYSTORE_PASSWORD: ${{ secrets.OUR_SEARCH_KEYSTORE_PASSWORD }}
+          OUR_SEARCH_KEY_ALIAS: ${{ secrets.OUR_SEARCH_KEY_ALIAS }}
+          OUR_SEARCH_KEY_PASSWORD: ${{ secrets.OUR_SEARCH_KEY_PASSWORD }}
         run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/our-search-release.jks"
+          printf '%s' "$OUR_SEARCH_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          export OUR_SEARCH_KEYSTORE_PATH="$KEYSTORE_PATH"
           chmod +x android/gradlew
           cd android
           ./gradlew assembleDebug
