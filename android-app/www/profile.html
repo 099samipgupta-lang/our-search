@@ -293,6 +293,19 @@ main{width:min(935px,92%);margin:30px auto 80px}
     </div>
     <div class="status" id="shareStatus" role="status" aria-live="polite"></div>
 
+    <section class="profile-auth-create" style="margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:13px;">
+      <h3 style="margin:0 0 8px;">Create another profile</h3>
+      <p class="hint">Use a separate password to create another independent profile with this same email address.</p>
+      <label for="newProfilePassword">New profile password</label>
+      <input id="newProfilePassword" type="password" autocomplete="new-password"
+             minlength="8" maxlength="256" placeholder="At least 8 characters"
+             style="width:100%;box-sizing:border-box;margin:10px 0;">
+      <button class="secondary" id="createProfileButton" type="button" style="width:100%;min-height:44px;">
+        Create another profile
+      </button>
+      <div class="status" id="createProfileStatus" role="status" aria-live="polite"></div>
+    </section>
+
     <div class="monthly-users">
       <span>Users this month</span>
       <strong id="monthlyUserCount">0</strong>
@@ -510,7 +523,7 @@ async function loadProfile(user) {
   await loadProfileAIs(user);
 
   document.getElementById('userId').textContent = user.id;
-  document.getElementById('emailText').textContent = user.email || '';
+  document.getElementById('emailText').textContent = user.user_metadata?.our_search_visible_email || user.email || '';
 
   const metadata = user.user_metadata || {};
   const displayName = metadata.full_name || metadata.name || '';
@@ -623,6 +636,89 @@ if (validConfig()) {
   showSignedOut('Setup required: connect the real Supabase project before Google sign-in can work.');
 }
 
+const createProfileButton = document.getElementById('createProfileButton');
+const newProfilePassword = document.getElementById('newProfilePassword');
+const createProfileStatus = document.getElementById('createProfileStatus');
+
+createProfileButton.addEventListener('click', async () => {
+  if (!supabase) {
+    setStatus(createProfileStatus, 'Authentication is not configured.');
+    return;
+  }
+
+  const password = newProfilePassword.value;
+  if (password.length < 8 || password.length > 256) {
+    setStatus(createProfileStatus, 'Password must contain between 8 and 256 characters.');
+    return;
+  }
+
+  createProfileButton.disabled = true;
+  setStatus(createProfileStatus, 'Creating your new profile...');
+
+  try {
+    const { data: { session }, error: sessionError } =
+      await supabase.auth.getSession();
+
+    if (sessionError || !session?.access_token || !session.user) {
+      throw new Error('Please sign in to your primary profile first.');
+    }
+
+    const visibleEmail =
+      session.user.user_metadata?.our_search_visible_email ||
+      session.user.email;
+
+    if (!visibleEmail) {
+      throw new Error('Could not determine your account email.');
+    }
+
+    const backend =
+      window.OUR_SEARCH_CONFIG?.backendUrl || window.location.origin;
+
+    const response = await fetch(
+      `${backend.replace(/\/$/, '')}/api/profile-auth/create`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          email: visibleEmail,
+          password
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.session?.access_token ||
+        !result.session?.refresh_token) {
+      throw new Error(
+        result.message || result.error || 'Profile creation failed.'
+      );
+    }
+
+    setStatus(createProfileStatus, 'Profile created. Switching profile...');
+
+    const { error: switchError } = await supabase.auth.setSession({
+      access_token: result.session.access_token,
+      refresh_token: result.session.refresh_token
+    });
+
+    if (switchError) throw switchError;
+
+    newProfilePassword.value = '';
+    setStatus(createProfileStatus, 'New profile signed in successfully.');
+  } catch (error) {
+    setStatus(
+      createProfileStatus,
+      error.message || 'Could not create the profile. Please try again.'
+    );
+  } finally {
+    createProfileButton.disabled = false;
+  }
+});
+
 loginButton.addEventListener('click', async () => {
   if (!supabase) {
     setStatus(loginStatus, 'Authentication is not configured. Please check the Supabase URL and public key.');
@@ -646,10 +742,12 @@ loginButton.addEventListener('click', async () => {
       email,
       password
     });
+
     if (error) throw error;
+
     setStatus(loginStatus, 'Signed in successfully. Loading your profile…');
   } catch (error) {
-    setStatus(loginStatus, error.message);
+    setStatus(loginStatus, error.message || 'Unable to sign in.');
   } finally {
     loginButton.disabled = false;
     createAccountButton.disabled = false;

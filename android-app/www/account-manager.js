@@ -54,7 +54,7 @@
 
     list.push({
       id,
-      email: user.email || "",
+      email: user.user_metadata?.our_search_visible_email || user.email || "",
       name: user.user_metadata?.full_name ||
             user.user_metadata?.name ||
             user.email || "OUR SEARCH account",
