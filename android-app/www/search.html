@@ -17,6 +17,10 @@
     .search-section-title{display:flex;align-items:center;justify-content:space-between;font-weight:700;margin:24px 2px 12px}
     .search-clear{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
     .search-results-list{display:grid;gap:8px}
+    .dedicated-results{margin-top:18px}
+    .results-back{border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;padding:8px 0 16px}
+    .results-page-title{font-size:22px;font-weight:700;margin:4px 0 8px;overflow-wrap:anywhere}
+    .results-page-status{font-size:13px;color:var(--muted);padding:8px 2px}
     .search-result{display:flex;align-items:center;gap:12px;width:100%;padding:12px;text-align:left;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:13px;cursor:pointer}
     .search-avatar{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--surface,var(--line));font-weight:700}
     .search-avatar img{width:100%;height:100%;object-fit:cover}
@@ -56,6 +60,13 @@
       </div>
       <div id="searchStatus" class="search-status">Loading people and AI assistants...</div>
       <div id="searchResults" class="search-results-list" aria-live="polite"></div>
+    </section>
+
+    <section id="searchResultsPage" class="dedicated-results" hidden aria-live="polite">
+      <button id="resultsBack" class="results-back" type="button">← Back to search</button>
+      <h2 id="resultsTitle" class="results-page-title">Search results</h2>
+      <div id="resultsStatus" class="results-page-status"></div>
+      <div id="resultsList" class="search-results-list"></div>
     </section>
 
     <section id="profileView" class="public-profile" hidden aria-live="polite">
@@ -131,6 +142,7 @@
 
       activeProfile = person;
       $('searchHome').hidden = true;
+      $('searchResultsPage').hidden = true;
       $('profileView').hidden = false;
       $('profileName').textContent = person.display_name || person.username || 'OUR SEARCH user';
       $('profileUsername').textContent = '@' + (person.username || '');
@@ -213,13 +225,23 @@
       if (!query) {
         $('profileView').hidden = true;
         $('searchHome').hidden = false;
+        $('searchResultsPage').hidden = true;
         renderHistory();
         return;
       }
 
       $('profileView').hidden = true;
-      $('searchHome').hidden = false;
-      $('listHeading').textContent = searchSubmitted ? 'Search results' : 'Suggestions';
+      $('searchHome').hidden = searchSubmitted;
+      $('searchResultsPage').hidden = !searchSubmitted;
+
+      const statusElement = $(searchSubmitted ? 'resultsStatus' : 'searchStatus');
+      const listElement = $(searchSubmitted ? 'resultsList' : 'searchResults');
+
+      if (searchSubmitted) {
+        $('resultsTitle').textContent = 'Results for “' + $('searchInput').value.trim() + '”';
+      } else {
+        $('listHeading').textContent = 'Suggestions';
+      }
 
       const people = profiles.map(p => ({
         score: matchScore(query, [p.username, p.display_name, p.user_id]),
@@ -255,21 +277,21 @@
             source:ai
           }))
         ];
-        $('searchStatus').textContent = results.length
+        statusElement.textContent = results.length
           ? 'No exact match yet — explore these available people and AI assistants.'
           : 'Discovery sources are loading or currently unavailable. Try again shortly.';
       } else if (!results.length) {
-        $('searchStatus').textContent = searchSubmitted
+        statusElement.textContent = searchSubmitted
           ? 'Discovery sources are loading or currently unavailable. Try again shortly.'
           : 'Keep typing to see matching people and AI assistants.';
       } else {
-        $('searchStatus').textContent = searchSubmitted
+        statusElement.textContent = searchSubmitted
           ? `${results.length} discoveries`
           : `${results.length > 6 ? 'Top 6 of ' + results.length : results.length} live suggestions`;
       }
 
       const visibleResults = searchSubmitted ? results : results.slice(0, 6);
-      $('searchResults').innerHTML = visibleResults.length
+      listElement.innerHTML = visibleResults.length
         ? visibleResults.map((item, index) => `
           <button class="search-result" type="button" data-result-index="${index}">
             <span class="search-avatar">${item.type === 'ai' ? '✦' : item.type === 'content' ? '⌕' : avatarMarkup(item.avatar, item.name)}</span>
@@ -281,7 +303,7 @@
           </button>`).join('')
         : `<div class="search-empty"><strong>Explore OUR SEARCH</strong>More people, AI assistants and discovery sources will appear here as they become available.</div>`;
 
-      $('searchResults').querySelectorAll('[data-result-index]').forEach(button => {
+      listElement.querySelectorAll('[data-result-index]').forEach(button => {
         button.addEventListener('click', () => {
           const item = visibleResults[Number(button.dataset.resultIndex)];
           if (!item) return;
@@ -346,7 +368,7 @@
       submittedQuery = query.toLowerCase();
       indexedResults = [];
       renderResults();
-      $('searchStatus').textContent = 'Searching indexed discoveries...';
+      $('resultsStatus').textContent = 'Searching indexed discoveries...';
 
       try {
         const response = await fetch('/api/search/discover', {
@@ -364,12 +386,12 @@
         ];
 
         renderResults();
-        $('searchStatus').textContent = indexedResults.length
+        $('resultsStatus').textContent = indexedResults.length
           ? `${indexedResults.length} indexed discoveries`
           : 'No indexed content matched this query yet. People and AI suggestions are still available.';
       } catch (error) {
         console.warn('Indexed discovery search failed:', error);
-        $('searchStatus').textContent = 'Indexed search is temporarily unavailable. People and AI suggestions are still available.';
+        $('resultsStatus').textContent = 'Indexed search is temporarily unavailable. Available people and AI assistants are shown when they match.';
       }
     });
     $('clearHistory').addEventListener('click', () => {
@@ -380,6 +402,13 @@
       activeProfile = null;
       $('profileView').hidden = true;
       $('searchHome').hidden = false;
+      renderResults();
+    });
+
+    $('resultsBack').addEventListener('click', () => {
+      searchSubmitted = false;
+      submittedQuery = '';
+      indexedResults = [];
       renderResults();
     });
 
