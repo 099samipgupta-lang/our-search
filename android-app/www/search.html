@@ -87,6 +87,7 @@
     let activeProfile = null;
     let indexedResults = [];
     let submittedQuery = '';
+    let searchSubmitted = false;
 
     function readHistory() {
       try {
@@ -166,12 +167,44 @@
               <span class="search-avatar">${item.type === 'ai' ? '✦' : avatarMarkup(item.avatar, item.name)}</span>
               <span class="search-result-details">
                 <span class="search-result-name">${safe(item.name)}</span>
-                <span class="search-result-meta">${item.type === 'ai' ? 'AI assistant' : '@' + safe(item.username)}</span>
+                <span class="search-result-meta">${item.type === 'ai' ? 'AI assistant' : item.type === 'search' ? 'Recent search' : '@' + safe(item.username)}</span>
               </span>
             </button>
             <button class="history-remove" type="button" data-remove-index="${index}" aria-label="Remove from history">×</button>
           </div>`).join('')
         : `<div class="search-empty"><strong>No recent searches</strong>People and AI assistants you search for will appear here.</div>`;
+    }
+
+    function matchScore(query, values) {
+      const terms = query.split(/\s+/).filter(Boolean);
+      const text = values.map(value => String(value || '').toLowerCase()).join(' ');
+      const words = text.split(/[^a-z0-9_]+/).filter(Boolean);
+      let score = 0;
+
+      for (const term of terms) {
+        if (text.includes(term)) score += 10;
+        else if (words.some(word => word.startsWith(term))) score += 7;
+        else if (words.some(word => word.includes(term))) score += 4;
+        else if (term.length >= 3 && words.some(word =>
+          word.length >= 3 && (
+            word.startsWith(term.slice(0, Math.max(2, term.length - 1))) ||
+            term.startsWith(word.slice(0, Math.max(2, word.length - 1)))
+          )
+        )) score += 2;
+      }
+      return score;
+    }
+
+    function rememberSearch(query) {
+      const history = readHistory().filter(item =>
+        !(item.type === 'search' && item.name.toLowerCase() === query.toLowerCase())
+      );
+      history.unshift({
+        type: 'search',
+        id: 'query-' + query.toLowerCase(),
+        name: query
+      });
+      saveHistory(history);
     }
 
     function renderResults() {
@@ -186,21 +219,21 @@
 
       $('profileView').hidden = true;
       $('searchHome').hidden = false;
-      $('listHeading').textContent = 'Search results';
+      $('listHeading').textContent = searchSubmitted ? 'Search results' : 'Suggestions';
 
-      const people = profiles.filter(p =>
-        [p.username, p.display_name, p.user_id]
-          .some(value => String(value || '').toLowerCase().includes(query))
-      );
+      const people = profiles.map(p => ({
+        score: matchScore(query, [p.username, p.display_name, p.user_id]),
+        item: {type:'person', id:p.user_id, name:p.display_name || p.username || 'OUR SEARCH user', username:p.username, avatar:p.avatar_url, source:p}
+      })).filter(x => x.score > 0).sort((a,b) => b.score-a.score);
 
-      const ais = publishedAIs.filter(ai =>
-        [ai.name, ai.description, ai.category, ai.provider, ai.id]
-          .some(value => String(value || '').toLowerCase().includes(query))
-      );
+      const ais = publishedAIs.map(ai => ({
+        score: matchScore(query, [ai.name, ai.description, ai.category, ai.provider, ai.id]),
+        item: {type:'ai', id:ai.id, name:ai.name || 'Unnamed AI', meta:(ai.category || 'AI assistant') + ' · ' + (ai.provider || 'AI provider'), source:ai}
+      })).filter(x => x.score > 0).sort((a,b) => b.score-a.score);
 
-      const results = [
-        ...people.map(p => ({type:'person', id:p.user_id, name:p.display_name || p.username || 'OUR SEARCH user', username:p.username, avatar:p.avatar_url, source:p})),
-        ...ais.map(ai => ({type:'ai', id:ai.id, name:ai.name || 'Unnamed AI', meta:(ai.category || 'AI assistant') + ' · ' + (ai.provider || 'AI provider'), source:ai})),
+      let results = [
+        ...people.map(x => x.item),
+        ...ais.map(x => x.item),
         ...(submittedQuery === query ? indexedResults.map((item, index) => ({
           type:'content',
           id:item.document_id || item.url || index,
@@ -210,12 +243,34 @@
         })) : [])
       ];
 
-      $('searchStatus').textContent = results.length
-        ? `${results.length} results`
-        : ' ';
+      if (!results.length && searchSubmitted) {
+        results = [
+          ...profiles.slice(0, 5).map(p => ({
+            type:'person', id:p.user_id, name:p.display_name || p.username || 'OUR SEARCH user',
+            username:p.username, avatar:p.avatar_url, source:p, meta:'Available profile'
+          })),
+          ...publishedAIs.slice(0, 5).map(ai => ({
+            type:'ai', id:ai.id, name:ai.name || 'Unnamed AI',
+            meta:(ai.category || 'AI assistant') + ' · Explore available assistant',
+            source:ai
+          }))
+        ];
+        $('searchStatus').textContent = results.length
+          ? 'No exact match yet — explore these available people and AI assistants.'
+          : 'Discovery sources are loading or currently unavailable. Try again shortly.';
+      } else if (!results.length) {
+        $('searchStatus').textContent = searchSubmitted
+          ? 'Discovery sources are loading or currently unavailable. Try again shortly.'
+          : 'Keep typing to see matching people and AI assistants.';
+      } else {
+        $('searchStatus').textContent = searchSubmitted
+          ? `${results.length} discoveries`
+          : `${results.length > 6 ? 'Top 6 of ' + results.length : results.length} live suggestions`;
+      }
 
-      $('searchResults').innerHTML = results.length
-        ? results.map((item, index) => `
+      const visibleResults = searchSubmitted ? results : results.slice(0, 6);
+      $('searchResults').innerHTML = visibleResults.length
+        ? visibleResults.map((item, index) => `
           <button class="search-result" type="button" data-result-index="${index}">
             <span class="search-avatar">${item.type === 'ai' ? '✦' : item.type === 'content' ? '⌕' : avatarMarkup(item.avatar, item.name)}</span>
             <span class="search-result-details">
@@ -224,11 +279,11 @@
             </span>
             <span class="search-kind">${item.type === 'ai' ? 'AI' : item.type === 'content' ? 'Discovery' : 'Person'}</span>
           </button>`).join('')
-        : `<div class="search-empty"><strong>No results found</strong>Try another name, username or AI assistant.</div>`;
+        : `<div class="search-empty"><strong>Explore OUR SEARCH</strong>More people, AI assistants and discovery sources will appear here as they become available.</div>`;
 
       $('searchResults').querySelectorAll('[data-result-index]').forEach(button => {
         button.addEventListener('click', () => {
-          const item = results[Number(button.dataset.resultIndex)];
+          const item = visibleResults[Number(button.dataset.resultIndex)];
           if (!item) return;
           if (item.type === 'person') openPerson(item.source);
           else if (item.type === 'ai') openAI(item.source);
@@ -252,7 +307,13 @@
         const item = readHistory()[Number(recent.dataset.historyIndex)];
         if (!item) return;
 
-        if (item.type === 'ai') {
+        if (item.type === 'search') {
+          $('searchInput').value = item.name;
+          searchSubmitted = true;
+          submittedQuery = '';
+          indexedResults = [];
+          renderResults();
+        } else if (item.type === 'ai') {
           const ai = publishedAIs.find(x => String(x.id) === String(item.id)) || item;
           openAI(ai);
         } else {
@@ -268,6 +329,7 @@
     });
 
     $('searchInput').addEventListener('input', () => {
+      searchSubmitted = false;
       submittedQuery = '';
       indexedResults = [];
       renderResults();
@@ -278,9 +340,12 @@
 
       const query = $('searchInput').value.trim();
       if (!query) return;
+      searchSubmitted = true;
+      rememberSearch(query);
 
       submittedQuery = query.toLowerCase();
       indexedResults = [];
+      renderResults();
       $('searchStatus').textContent = 'Searching indexed discoveries...';
 
       try {
