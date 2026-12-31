@@ -85,6 +85,8 @@
     let profiles = [];
     let publishedAIs = [];
     let activeProfile = null;
+    let indexedResults = [];
+    let submittedQuery = '';
 
     function readHistory() {
       try {
@@ -198,7 +200,14 @@
 
       const results = [
         ...people.map(p => ({type:'person', id:p.user_id, name:p.display_name || p.username || 'OUR SEARCH user', username:p.username, avatar:p.avatar_url, source:p})),
-        ...ais.map(ai => ({type:'ai', id:ai.id, name:ai.name || 'Unnamed AI', meta:(ai.category || 'AI assistant') + ' · ' + (ai.provider || 'AI provider'), source:ai}))
+        ...ais.map(ai => ({type:'ai', id:ai.id, name:ai.name || 'Unnamed AI', meta:(ai.category || 'AI assistant') + ' · ' + (ai.provider || 'AI provider'), source:ai})),
+        ...(submittedQuery === query ? indexedResults.map((item, index) => ({
+          type:'content',
+          id:item.document_id || item.url || index,
+          name:item.title || 'Untitled discovery',
+          meta:item.description || item.snippet || item.url || 'Indexed discovery',
+          source:item
+        })) : [])
       ];
 
       $('searchStatus').textContent = results.length
@@ -208,12 +217,12 @@
       $('searchResults').innerHTML = results.length
         ? results.map((item, index) => `
           <button class="search-result" type="button" data-result-index="${index}">
-            <span class="search-avatar">${item.type === 'ai' ? '✦' : avatarMarkup(item.avatar, item.name)}</span>
+            <span class="search-avatar">${item.type === 'ai' ? '✦' : item.type === 'content' ? '⌕' : avatarMarkup(item.avatar, item.name)}</span>
             <span class="search-result-details">
               <span class="search-result-name">${safe(item.name)}</span>
-              <span class="search-result-meta">${item.type === 'ai' ? safe(item.meta) : '@' + safe(item.username || '')}</span>
+              <span class="search-result-meta">${item.type === 'person' ? '@' + safe(item.username || '') : safe(item.meta || '')}</span>
             </span>
-            <span class="search-kind">${item.type === 'ai' ? 'AI' : 'Person'}</span>
+            <span class="search-kind">${item.type === 'ai' ? 'AI' : item.type === 'content' ? 'Discovery' : 'Person'}</span>
           </button>`).join('')
         : `<div class="search-empty"><strong>No results found</strong>Try another name, username or AI assistant.</div>`;
 
@@ -222,7 +231,8 @@
           const item = results[Number(button.dataset.resultIndex)];
           if (!item) return;
           if (item.type === 'person') openPerson(item.source);
-          else openAI(item.source);
+          else if (item.type === 'ai') openAI(item.source);
+          else if (item.source.url) window.location.href = item.source.url;
         });
       });
     }
@@ -257,7 +267,46 @@
       }
     });
 
-    $('searchInput').addEventListener('input', renderResults);
+    $('searchInput').addEventListener('input', () => {
+      submittedQuery = '';
+      indexedResults = [];
+      renderResults();
+    });
+
+    $('searchInput').addEventListener('keydown', async event => {
+      if (event.key !== 'Enter') return;
+
+      const query = $('searchInput').value.trim();
+      if (!query) return;
+
+      submittedQuery = query.toLowerCase();
+      indexedResults = [];
+      $('searchStatus').textContent = 'Searching indexed discoveries...';
+
+      try {
+        const response = await fetch('/api/search/discover', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({query, mode: 'OR', top_k: 20})
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Search request failed.');
+
+        indexedResults = [
+          ...(Array.isArray(data.results) ? data.results : []),
+          ...(Array.isArray(data.related) ? data.related : [])
+        ];
+
+        renderResults();
+        $('searchStatus').textContent = indexedResults.length
+          ? `${indexedResults.length} indexed discoveries`
+          : 'No indexed content matched this query yet. People and AI suggestions are still available.';
+      } catch (error) {
+        console.warn('Indexed discovery search failed:', error);
+        $('searchStatus').textContent = 'Indexed search is temporarily unavailable. People and AI suggestions are still available.';
+      }
+    });
     $('clearHistory').addEventListener('click', () => {
       saveHistory([]);
       renderHistory();
