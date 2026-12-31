@@ -256,6 +256,21 @@ main{width:min(935px,92%);margin:30px auto 80px}
 <p class="note">Use a valid email address. New accounts may need email verification before you can sign in.</p>
 </section>
 
+<section class="panel hidden" id="addAccountPanel">
+  <h2>Add account</h2>
+  <p class="subtitle">Create an additional independent profile using a username.</p>
+  <label for="addAccountUsername">Username</label>
+  <input id="addAccountUsername" type="text" minlength="3" maxlength="30"
+    autocomplete="off" autocapitalize="none" spellcheck="false"
+    placeholder="Choose a username">
+  <p class="note">Use 3–30 letters, numbers or underscores.</p>
+  <div class="actions">
+    <button id="createAdditionalAccount" type="button">Create profile</button>
+    <button id="cancelAddAccount" class="secondary" type="button">Cancel</button>
+  </div>
+  <p class="status" id="addAccountStatus" role="status"></p>
+</section>
+
 <section class="profile-shell hidden" id="profilePanel">
   <section class="creator-profile">
     <div class="creator-identity">
@@ -372,6 +387,8 @@ const SUPABASE_ANON_KEY = 'sb_publishable_3bKiIeuQq_yVrNK59Bk96A_9Y31q8hI';
 
 const signedOut = document.getElementById('signedOut');
 const profilePanel = document.getElementById('profilePanel');
+const addAccountPanel = document.getElementById('addAccountPanel');
+const isAddAccountFlow = new URLSearchParams(window.location.search).get('add_account') === '1';
 const loginStatus = document.getElementById('loginStatus');
 const profileStatus = document.getElementById('profileStatus');
 const loginButton = document.getElementById('emailLogin');
@@ -386,14 +403,25 @@ function setStatus(element, message) {
   element.textContent = message;
 }
 function showSignedOut(message = '') {
-  signedOut.classList.remove('hidden');
   profilePanel.classList.add('hidden');
   document.getElementById('pageHeading').classList.remove('hidden');
   document.getElementById('pageSubtitle').classList.remove('hidden');
+
+  if (isAddAccountFlow) {
+    signedOut.classList.add('hidden');
+    addAccountPanel.classList.remove('hidden');
+    document.getElementById('pageHeading').textContent = 'Add account';
+    document.getElementById('pageSubtitle').textContent = 'Choose a username for your additional profile.';
+    return;
+  }
+
+  addAccountPanel.classList.add('hidden');
+  signedOut.classList.remove('hidden');
   setStatus(loginStatus, message);
 }
 function showSignedIn() {
   signedOut.classList.add('hidden');
+  addAccountPanel.classList.add('hidden');
   profilePanel.classList.remove('hidden');
   document.getElementById('pageHeading').classList.add('hidden');
   document.getElementById('pageSubtitle').classList.add('hidden');
@@ -624,6 +652,81 @@ if (validConfig()) {
 } else {
   showSignedOut('Setup required: connect the real Supabase project before Google sign-in can work.');
 }
+
+document.getElementById('cancelAddAccount').addEventListener('click', () => {
+  window.location.href = '/profile.html';
+});
+
+document.getElementById('createAdditionalAccount').addEventListener('click', async () => {
+  const button = document.getElementById('createAdditionalAccount');
+  const usernameInput = document.getElementById('addAccountUsername');
+  const status = document.getElementById('addAccountStatus');
+  const username = usernameInput.value.trim().replace(/^@/, '');
+
+  if (!safeUsername(username)) {
+    setStatus(status, 'Use 3–30 letters, numbers or underscores.');
+    return;
+  }
+
+  const accessToken = window.ourSearchActiveAccessToken?.();
+  if (!accessToken) {
+    setStatus(status, 'Your main account session was not found. Return to your main account and try again.');
+    return;
+  }
+
+  const backend = window.OUR_SEARCH_CONFIG?.backendUrl;
+  if (!backend) {
+    setStatus(status, 'The account service is not configured.');
+    return;
+  }
+
+  button.disabled = true;
+  setStatus(status, 'Creating your profile…');
+
+  try {
+    const response = await fetch(
+      backend.replace(/\/$/, '') + '/api/profile-auth/create',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + accessToken
+        },
+        body: JSON.stringify({ username })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.session?.access_token || !result.session?.refresh_token) {
+      const messages = {
+        invalid_username: 'That username format is not valid.',
+        username_taken: 'That username is already taken. Choose another.',
+        primary_account_required: 'Switch to your main account before adding a profile.',
+        profile_limit_reached: 'You have reached the maximum of 10 profiles.',
+        too_many_requests: 'Too many attempts. Please try again later.',
+        profile_creation_failed: 'Profile creation failed. Please try again.'
+      };
+      throw new Error(messages[result.error] || 'Unable to create the profile. Please try again.');
+    }
+
+    if (!supabase) {
+      throw new Error('Authentication is not configured.');
+    }
+
+    const { error } = await supabase.auth.setSession({
+      access_token: result.session.access_token,
+      refresh_token: result.session.refresh_token
+    });
+
+    if (error) throw error;
+
+    setStatus(status, 'Profile created. Loading your account…');
+  } catch (error) {
+    setStatus(status, error.message || 'Unable to create the profile.');
+    button.disabled = false;
+  }
+});
 
 loginButton.addEventListener('click', async () => {
   if (!supabase) {

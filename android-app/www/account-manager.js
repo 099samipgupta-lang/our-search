@@ -82,6 +82,16 @@
     return readJSON(key, null);
   }
 
+  function activeAccessToken() {
+    const activeId = localStorage.getItem(ACTIVE_KEY);
+    const active = accounts().find(item => item && item.id === activeId);
+    if (!active?.storageKey) return "";
+
+    const stored = sessionFromStorage(active.storageKey);
+    const session = stored?.currentSession || stored?.session || stored;
+    return session?.access_token || "";
+  }
+
   function userFromSession(session) {
     return session?.user || session?.currentSession?.user || null;
   }
@@ -133,6 +143,7 @@
   }
 
   window.ourSearchAuthStorageKey = authStorageKey;
+  window.ourSearchActiveAccessToken = activeAccessToken;
   window.ourSearchRegisterSession = registerSession;
   window.ourSearchRemoveActiveAccount = removeActiveAccount;
 
