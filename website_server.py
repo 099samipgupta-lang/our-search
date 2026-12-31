@@ -870,6 +870,7 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
 
         allowed_paths = (
             "/search",
+            "/api/search/discover",
             "/index",
             "/delete",
             "/flush",
