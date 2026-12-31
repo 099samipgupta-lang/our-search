@@ -10,150 +10,273 @@
   <link rel="stylesheet" href="/theme.css">
   <script src="/theme.js"></script>
   <style>
-    .discovery { width:min(100%,760px); margin:0 auto; padding:20px 16px 100px; }
-    .discovery h1 { font-size:27px; margin:8px 0 5px; }
-    .discovery-sub { color:var(--muted); margin:0 0 20px; }
-    .discovery-search { display:flex; align-items:center; gap:10px; padding:0 14px; min-height:50px; border:1px solid var(--line); border-radius:14px; background:var(--panel); }
-    .discovery-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--text); font:inherit; }
-    .discovery-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:18px 0; padding:5px; border-radius:13px; background:var(--panel); }
-    .discovery-tab { border:0; border-radius:10px; padding:12px; background:transparent; color:var(--text); font:inherit; font-weight:600; cursor:pointer; }
-    .discovery-tab.active { background:var(--accent, #3978e8); color:white; }
-    .discovery-heading { font-size:15px; font-weight:700; margin:20px 2px 12px; }
-    .discovery-list { display:grid; gap:9px; }
-    .discovery-item { display:flex; align-items:center; gap:12px; width:100%; padding:12px; text-align:left; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:13px; }
-    .discovery-avatar { width:46px; height:46px; flex:0 0 46px; display:grid; place-items:center; overflow:hidden; border-radius:50%; background:var(--surface, var(--line)); font-weight:700; }
-    .discovery-avatar img { width:100%; height:100%; object-fit:cover; }
-    .discovery-details { flex:1; min-width:0; }
-    .discovery-name { display:block; font-weight:700; overflow-wrap:anywhere; }
-    .discovery-meta { display:block; color:var(--muted); font-size:13px; margin-top:3px; overflow-wrap:anywhere; }
-    .discovery-description { display:block; color:var(--muted); font-size:13px; margin-top:5px; }
-    .discovery-empty { padding:26px 16px; text-align:center; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:13px; }
-    .discovery-empty strong { display:block; color:var(--text); margin-bottom:6px; }
-    .discovery-status { color:var(--muted); font-size:13px; padding:10px 2px; }
-    .discovery-item { cursor:default; }
-    .discovery-badge { font-size:11px; padding:5px 8px; border-radius:20px; background:var(--surface, var(--line)); color:var(--muted); white-space:nowrap; }
+    .search-discovery{width:min(100%,720px);margin:auto;padding:22px 16px 100px}
+    .search-discovery h1{font-size:27px;margin:22px 0 16px}
+    .unified-search{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:52px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+    .unified-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit}
+    .search-section-title{display:flex;align-items:center;justify-content:space-between;font-weight:700;margin:24px 2px 12px}
+    .search-clear{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+    .search-results-list{display:grid;gap:8px}
+    .search-result{display:flex;align-items:center;gap:12px;width:100%;padding:12px;text-align:left;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:13px;cursor:pointer}
+    .search-avatar{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--surface,var(--line));font-weight:700}
+    .search-avatar img{width:100%;height:100%;object-fit:cover}
+    .search-result-details{flex:1;min-width:0}
+    .search-result-name{display:block;font-weight:700;overflow-wrap:anywhere}
+    .search-result-meta{display:block;color:var(--muted);font-size:13px;margin-top:3px;overflow-wrap:anywhere}
+    .search-kind{font-size:11px;padding:5px 8px;border-radius:20px;background:var(--surface,var(--line));color:var(--muted);white-space:nowrap}
+    .search-empty{padding:25px 16px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:13px}
+    .search-empty strong{display:block;color:var(--text);margin-bottom:6px}
+    .search-status{font-size:13px;color:var(--muted);padding:9px 2px}
+    .history-remove{border:0;background:transparent;color:var(--muted);font-size:19px;padding:8px;cursor:pointer}
+    .public-profile{margin-top:18px;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+    .profile-back{border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;padding:4px 0 18px}
+    .public-profile-top{display:flex;align-items:center;gap:15px}
+    .public-profile-avatar{width:68px;height:68px;flex:0 0 68px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface,var(--line));font-size:25px;font-weight:700}
+    .public-profile-avatar img{width:100%;height:100%;object-fit:cover}
+    .public-profile h2{font-size:20px;margin:0 0 5px}
+    .public-profile p{color:var(--muted);margin:5px 0}
+    .profile-id{margin-top:20px;padding:12px;border-radius:10px;background:var(--surface,var(--line));overflow-wrap:anywhere;font-size:13px}
+    [hidden]{display:none!important}
   </style>
 </head>
 <body class="search-page">
-  <main class="discovery">
+  <main class="search-discovery">
     <a href="/" class="search-logo" aria-label="Our Search home">Our Search</a>
-    <h1>Discover</h1>
-    <p class="discovery-sub">Find people and explore AI assistants.</p>
+    <h1>Search</h1>
 
-    <label class="discovery-search">
+    <label class="unified-search">
       <span aria-hidden="true">⌕</span>
-      <input id="discoveryInput" type="search" placeholder="Search people by name or username..." autocomplete="off">
+      <input id="searchInput" type="search" placeholder="Search people and AI assistants..." autocomplete="off">
     </label>
 
-    <div class="discovery-tabs" role="tablist" aria-label="Search categories">
-      <button class="discovery-tab active" id="peopleTab" type="button" role="tab" aria-selected="true">♙ People</button>
-      <button class="discovery-tab" id="aisTab" type="button" role="tab" aria-selected="false">✦ AIs</button>
-    </div>
-
-    <section id="peoplePanel" role="tabpanel">
-      <div class="discovery-heading">Find people</div>
-      <div id="peopleStatus" class="discovery-status">Loading public profiles...</div>
-      <div id="peopleResults" class="discovery-list" aria-live="polite"></div>
+    <section id="searchHome">
+      <div class="search-section-title">
+        <span id="listHeading">Recent searches</span>
+        <button id="clearHistory" class="search-clear" type="button">Clear all</button>
+      </div>
+      <div id="searchStatus" class="search-status">Loading people and AI assistants...</div>
+      <div id="searchResults" class="search-results-list" aria-live="polite"></div>
     </section>
 
-    <section id="aisPanel" role="tabpanel" hidden>
-      <div class="discovery-heading">Discover AI assistants</div>
-      <div id="aisStatus" class="discovery-status">Published AI assistants will appear here.</div>
-      <div id="aisResults" class="discovery-list" aria-live="polite"></div>
+    <section id="profileView" class="public-profile" hidden aria-live="polite">
+      <button id="profileBack" class="profile-back" type="button">← Back to search</button>
+      <div class="public-profile-top">
+        <div id="profileAvatar" class="public-profile-avatar"></div>
+        <div>
+          <h2 id="profileName"></h2>
+          <p id="profileUsername"></p>
+        </div>
+      </div>
+      <div class="profile-id">
+        <strong>OUR SEARCH profile ID</strong>
+        <p id="profileId"></p>
+      </div>
+      <p>This is the public profile information currently available.</p>
     </section>
   </main>
 
   <script type="module">
     const $ = id => document.getElementById(id);
+    const HISTORY_KEY = 'os_search_history_v1';
     const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-      '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
     }[c]));
 
-    let activeTab = 'people';
     let profiles = [];
     let publishedAIs = [];
-    let profileLoadFinished = false;
-    let aiLoadFinished = false;
+    let activeProfile = null;
 
-    function setTab(tab) {
-      activeTab = tab;
-      const people = tab === 'people';
-      $('peopleTab').classList.toggle('active', people);
-      $('aisTab').classList.toggle('active', !people);
-      $('peopleTab').setAttribute('aria-selected', String(people));
-      $('aisTab').setAttribute('aria-selected', String(!people));
-      $('peoplePanel').hidden = !people;
-      $('aisPanel').hidden = people;
-      $('discoveryInput').value = '';
-      $('discoveryInput').placeholder = people
-        ? 'Search people by name, username or profile ID...'
-        : 'Search AI assistants by name or category...';
-      people ? renderPeople() : renderAIs();
-      $('discoveryInput').focus();
+    function readHistory() {
+      try {
+        const items = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        return Array.isArray(items) ? items : [];
+      } catch { return []; }
     }
 
-    function renderPeople() {
-      const query = $('discoveryInput').value.trim().toLowerCase();
-      const found = profiles.filter(p =>
+    function saveHistory(items) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 30)));
+    }
+
+    function remember(item) {
+      const history = readHistory().filter(old =>
+        !(old.type === item.type && String(old.id) === String(item.id))
+      );
+      history.unshift({
+        type: item.type,
+        id: String(item.id),
+        name: item.name || '',
+        username: item.username || '',
+        avatar: item.avatar || ''
+      });
+      saveHistory(history);
+    }
+
+    function avatarMarkup(url, name) {
+      return url
+        ? `<img src="${safe(url)}" alt="">`
+        : safe(String(name || '?').charAt(0).toUpperCase());
+    }
+
+    function openPerson(person) {
+      remember({
+        type: 'person',
+        id: person.user_id,
+        name: person.display_name || person.username,
+        username: person.username,
+        avatar: person.avatar_url
+      });
+
+      activeProfile = person;
+      $('searchHome').hidden = true;
+      $('profileView').hidden = false;
+      $('profileName').textContent = person.display_name || person.username || 'OUR SEARCH user';
+      $('profileUsername').textContent = '@' + (person.username || '');
+      $('profileId').textContent = person.user_id || '';
+      $('profileAvatar').innerHTML = avatarMarkup(
+        person.avatar_url,
+        person.display_name || person.username
+      );
+      $('searchInput').blur();
+    }
+
+    function openAI(ai) {
+      remember({
+        type: 'ai',
+        id: ai.id,
+        name: ai.name
+      });
+      const url = '/chat.html?ai=' + encodeURIComponent(ai.id)
+        + '&name=' + encodeURIComponent(ai.name || 'Selected AI')
+        + '&type=creator';
+      window.location.href = url;
+    }
+
+    function renderHistory() {
+      const history = readHistory();
+      $('listHeading').textContent = 'Recent searches';
+      $('clearHistory').hidden = history.length === 0;
+      $('searchStatus').textContent = '';
+
+      $('searchResults').innerHTML = history.length
+        ? history.map((item, index) => `
+          <div class="search-result">
+            <button class="search-result" type="button" data-history-index="${index}" style="flex:1;border:0;padding:0;background:transparent">
+              <span class="search-avatar">${item.type === 'ai' ? '✦' : avatarMarkup(item.avatar, item.name)}</span>
+              <span class="search-result-details">
+                <span class="search-result-name">${safe(item.name)}</span>
+                <span class="search-result-meta">${item.type === 'ai' ? 'AI assistant' : '@' + safe(item.username)}</span>
+              </span>
+            </button>
+            <button class="history-remove" type="button" data-remove-index="${index}" aria-label="Remove from history">×</button>
+          </div>`).join('')
+        : `<div class="search-empty"><strong>No recent searches</strong>People and AI assistants you search for will appear here.</div>`;
+    }
+
+    function renderResults() {
+      const query = $('searchInput').value.trim().toLowerCase();
+
+      if (!query) {
+        $('profileView').hidden = true;
+        $('searchHome').hidden = false;
+        renderHistory();
+        return;
+      }
+
+      $('profileView').hidden = true;
+      $('searchHome').hidden = false;
+      $('listHeading').textContent = 'Search results';
+
+      const people = profiles.filter(p =>
         [p.username, p.display_name, p.user_id]
           .some(value => String(value || '').toLowerCase().includes(query))
       );
 
-      $('peopleStatus').textContent = profileLoadFinished
-        ? `${profiles.length} public profiles loaded`
-        : 'Loading public profiles...';
-
-      $('peopleResults').innerHTML = found.length
-        ? found.map(p => {
-            const name = p.display_name || p.username || 'OUR SEARCH user';
-            const avatar = p.avatar_url
-              ? `<img src="${safe(p.avatar_url)}" alt="">`
-              : safe(name.charAt(0).toUpperCase());
-            return `<div class="discovery-item">
-              <span class="discovery-avatar">${avatar}</span>
-              <span class="discovery-details">
-                <span class="discovery-name">${safe(name)}</span>
-                <span class="discovery-meta">@${safe(p.username || 'unknown')}</span>
-              </span>
-              <span class="discovery-badge">Person</span>
-            </div>`;
-          }).join('')
-        : `<div class="discovery-empty"><strong>${query ? 'No people found' : 'Find your people'}</strong>${query ? 'Try another name, username or profile ID.' : 'Search by username, display name or profile ID.'}</div>`;
-    }
-
-    function renderAIs() {
-      const query = $('discoveryInput').value.trim().toLowerCase();
-      const found = publishedAIs.filter(ai =>
+      const ais = publishedAIs.filter(ai =>
         [ai.name, ai.description, ai.category, ai.provider, ai.id]
           .some(value => String(value || '').toLowerCase().includes(query))
       );
 
-      $('aisStatus').textContent = aiLoadFinished
-        ? `${publishedAIs.length} published AI assistants loaded`
-        : 'Loading published AI assistants...';
+      const results = [
+        ...people.map(p => ({type:'person', id:p.user_id, name:p.display_name || p.username || 'OUR SEARCH user', username:p.username, avatar:p.avatar_url, source:p})),
+        ...ais.map(ai => ({type:'ai', id:ai.id, name:ai.name || 'Unnamed AI', meta:(ai.category || 'AI assistant') + ' · ' + (ai.provider || 'AI provider'), source:ai}))
+      ];
 
-      $('aisResults').innerHTML = found.length
-        ? found.map(ai => `<div class="discovery-item">
-            <span class="discovery-avatar">✦</span>
-            <span class="discovery-details">
-              <span class="discovery-name">${safe(ai.name || 'Unnamed AI')}</span>
-              <span class="discovery-meta">${safe(ai.category || 'AI assistant')} · ${safe(ai.provider || 'AI provider')}</span>
-              ${ai.description ? `<span class="discovery-description">${safe(ai.description)}</span>` : ''}
+      $('searchStatus').textContent = results.length
+        ? `${results.length} results`
+        : ' ';
+
+      $('searchResults').innerHTML = results.length
+        ? results.map((item, index) => `
+          <button class="search-result" type="button" data-result-index="${index}">
+            <span class="search-avatar">${item.type === 'ai' ? '✦' : avatarMarkup(item.avatar, item.name)}</span>
+            <span class="search-result-details">
+              <span class="search-result-name">${safe(item.name)}</span>
+              <span class="search-result-meta">${item.type === 'ai' ? safe(item.meta) : '@' + safe(item.username || '')}</span>
             </span>
-            <span class="discovery-badge">Published</span>
-          </div>`).join('')
-        : `<div class="discovery-empty"><strong>${query ? 'No AIs found' : 'No published AIs yet'}</strong>${query ? 'Try another AI name or category.' : 'Published Creator AI assistants will appear here.'}</div>`;
+            <span class="search-kind">${item.type === 'ai' ? 'AI' : 'Person'}</span>
+          </button>`).join('')
+        : `<div class="search-empty"><strong>No results found</strong>Try another name, username or AI assistant.</div>`;
+
+      $('searchResults').querySelectorAll('[data-result-index]').forEach(button => {
+        button.addEventListener('click', () => {
+          const item = results[Number(button.dataset.resultIndex)];
+          if (!item) return;
+          if (item.type === 'person') openPerson(item.source);
+          else openAI(item.source);
+        });
+      });
     }
+
+    $('searchResults').addEventListener('click', event => {
+      const remove = event.target.closest('[data-remove-index]');
+      if (remove) {
+        const history = readHistory();
+        history.splice(Number(remove.dataset.removeIndex), 1);
+        saveHistory(history);
+        renderHistory();
+        return;
+      }
+
+      const recent = event.target.closest('[data-history-index]');
+      if (recent) {
+        const item = readHistory()[Number(recent.dataset.historyIndex)];
+        if (!item) return;
+
+        if (item.type === 'ai') {
+          const ai = publishedAIs.find(x => String(x.id) === String(item.id)) || item;
+          openAI(ai);
+        } else {
+          const person = profiles.find(x => String(x.user_id) === String(item.id)) || {
+            user_id:item.id,
+            username:item.username,
+            display_name:item.name,
+            avatar_url:item.avatar
+          };
+          openPerson(person);
+        }
+      }
+    });
+
+    $('searchInput').addEventListener('input', renderResults);
+    $('clearHistory').addEventListener('click', () => {
+      saveHistory([]);
+      renderHistory();
+    });
+    $('profileBack').addEventListener('click', () => {
+      activeProfile = null;
+      $('profileView').hidden = true;
+      $('searchHome').hidden = false;
+      renderResults();
+    });
 
     async function loadPeople() {
       try {
         const response = await fetch('/profile.html');
-        if (!response.ok) throw new Error('Could not load profile configuration.');
-
+        if (!response.ok) throw new Error('Profile configuration unavailable.');
         const html = await response.text();
         const url = html.match(/SUPABASE_URL\s*=\s*['"]([^'"]+)/);
         const key = html.match(/SUPABASE_ANON_KEY\s*=\s*['"]([^'"]+)/);
-        if (!url || !key) throw new Error('Supabase public configuration was not found.');
+        if (!url || !key) throw new Error('Supabase configuration not found.');
 
         if (!window.ourSearchAuthStorageKey) {
           await new Promise((resolve, reject) => {
@@ -165,7 +288,7 @@
           });
         }
 
-        const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+        const {createClient} = await import('https://esm.sh/@supabase/supabase-js@2');
         const client = createClient(url[1], key[1], {
           auth: {
             storageKey: window.ourSearchAuthStorageKey(),
@@ -175,20 +298,15 @@
           }
         });
 
-        const { data, error } = await client
-          .from('profiles')
-          .select('user_id,username,display_name,avatar_url')
-          .limit(100);
-
+        const {data, error} = await client.from('profiles')
+          .select('user_id,username,display_name,avatar_url').limit(100);
         if (error) throw error;
         profiles = data || [];
       } catch (error) {
         console.warn('People search unavailable:', error);
-        $('peopleStatus').textContent = 'People search could not load. Please check your connection.';
-      } finally {
-        profileLoadFinished = true;
-        renderPeople();
+        $('searchStatus').textContent = 'People could not be loaded. Check your connection.';
       }
+      renderResults();
     }
 
     async function loadAIs() {
@@ -199,22 +317,12 @@
         if (!data.ok || !Array.isArray(data.ais)) throw new Error(data.error || 'Invalid AI response.');
         publishedAIs = data.ais;
       } catch (error) {
-        console.warn('AI discovery unavailable:', error);
-        $('aisStatus').textContent = 'Published AI assistants could not load. Please try again later.';
-      } finally {
-        aiLoadFinished = true;
-        renderAIs();
+        console.warn('AI search unavailable:', error);
       }
+      renderResults();
     }
 
-    $('peopleTab').addEventListener('click', () => setTab('people'));
-    $('aisTab').addEventListener('click', () => setTab('ais'));
-    $('discoveryInput').addEventListener('input', () => {
-      if (activeTab === 'people') renderPeople();
-      else renderAIs();
-    });
-
-    setTab('people');
+    renderHistory();
     loadPeople();
     loadAIs();
   </script>
