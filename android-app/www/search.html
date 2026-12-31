@@ -1,84 +1,223 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="/native-config.js"></script>
-<script src="/native-api-bridge.js"></script>
-
-    <meta charset="UTF-8">
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-    <title>Search — Our Search</title>
-    <link
-        rel="stylesheet"
-        href="/style.css"
-    >
-
-<link rel="stylesheet" href="/theme.css">
-<script src="/theme.js"></script>
-
+  <script src="/native-config.js"></script>
+  <script src="/native-api-bridge.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search — Our Search</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/theme.js"></script>
+  <style>
+    .discovery { width:min(100%,760px); margin:0 auto; padding:20px 16px 100px; }
+    .discovery h1 { font-size:27px; margin:8px 0 5px; }
+    .discovery-sub { color:var(--muted); margin:0 0 20px; }
+    .discovery-search { display:flex; align-items:center; gap:10px; padding:0 14px; min-height:50px; border:1px solid var(--line); border-radius:14px; background:var(--panel); }
+    .discovery-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--text); font:inherit; }
+    .discovery-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:18px 0; padding:5px; border-radius:13px; background:var(--panel); }
+    .discovery-tab { border:0; border-radius:10px; padding:12px; background:transparent; color:var(--text); font:inherit; font-weight:600; cursor:pointer; }
+    .discovery-tab.active { background:var(--accent, #3978e8); color:white; }
+    .discovery-heading { font-size:15px; font-weight:700; margin:20px 2px 12px; }
+    .discovery-list { display:grid; gap:9px; }
+    .discovery-item { display:flex; align-items:center; gap:12px; width:100%; padding:12px; text-align:left; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:13px; }
+    .discovery-avatar { width:46px; height:46px; flex:0 0 46px; display:grid; place-items:center; overflow:hidden; border-radius:50%; background:var(--surface, var(--line)); font-weight:700; }
+    .discovery-avatar img { width:100%; height:100%; object-fit:cover; }
+    .discovery-details { flex:1; min-width:0; }
+    .discovery-name { display:block; font-weight:700; overflow-wrap:anywhere; }
+    .discovery-meta { display:block; color:var(--muted); font-size:13px; margin-top:3px; overflow-wrap:anywhere; }
+    .discovery-description { display:block; color:var(--muted); font-size:13px; margin-top:5px; }
+    .discovery-empty { padding:26px 16px; text-align:center; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:13px; }
+    .discovery-empty strong { display:block; color:var(--text); margin-bottom:6px; }
+    .discovery-status { color:var(--muted); font-size:13px; padding:10px 2px; }
+    .discovery-item { cursor:default; }
+    .discovery-badge { font-size:11px; padding:5px 8px; border-radius:20px; background:var(--surface, var(--line)); color:var(--muted); white-space:nowrap; }
+  </style>
 </head>
-
 <body class="search-page">
+  <main class="discovery">
+    <a href="/" class="search-logo" aria-label="Our Search home">Our Search</a>
+    <h1>Discover</h1>
+    <p class="discovery-sub">Find people and explore AI assistants.</p>
 
-    <header class="search-header">
-        <a
-            href="/"
-            class="search-logo"
-            aria-label="Our Search home"
-        >
-            Our Search
-        </a>
+    <label class="discovery-search">
+      <span aria-hidden="true">⌕</span>
+      <input id="discoveryInput" type="search" placeholder="Search people by name or username..." autocomplete="off">
+    </label>
 
-        <form
-            class="search-page-form"
-            method="GET"
-            action="/search"
-        >
-            <span
-                class="search-page-icon"
-                aria-hidden="true"
-            >⌕</span>
+    <div class="discovery-tabs" role="tablist" aria-label="Search categories">
+      <button class="discovery-tab active" id="peopleTab" type="button" role="tab" aria-selected="true">♙ People</button>
+      <button class="discovery-tab" id="aisTab" type="button" role="tab" aria-selected="false">✦ AIs</button>
+    </div>
 
-            <input
-                id="search-input"
-                type="search"
-                name="q"
-                placeholder="Search anything..."
-                autocomplete="off"
-                enterkeyhint="search"
-            >
+    <section id="peoplePanel" role="tabpanel">
+      <div class="discovery-heading">Find people</div>
+      <div id="peopleStatus" class="discovery-status">Loading public profiles...</div>
+      <div id="peopleResults" class="discovery-list" aria-live="polite"></div>
+    </section>
 
-            <button
-                type="submit"
-                aria-label="Search"
-            >
-                →
-            </button>
-        </form>
-    </header>
+    <section id="aisPanel" role="tabpanel" hidden>
+      <div class="discovery-heading">Discover AI assistants</div>
+      <div id="aisStatus" class="discovery-status">Published AI assistants will appear here.</div>
+      <div id="aisResults" class="discovery-list" aria-live="polite"></div>
+    </section>
+  </main>
 
-    <main class="search-main">
+  <script type="module">
+    const $ = id => document.getElementById(id);
+    const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+      '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+    }[c]));
 
-        <div
-            id="search-intro"
-            class="search-intro"
-        >
-            <h1>What do you want to explore?</h1>
-            <p>
-                Search the world's information with Our Search.
-            </p>
-        </div>
+    let activeTab = 'people';
+    let profiles = [];
+    let publishedAIs = [];
+    let profileLoadFinished = false;
+    let aiLoadFinished = false;
 
-        <section
-            id="search-results"
-            class="search-results"
-            aria-live="polite"
-        ></section>
+    function setTab(tab) {
+      activeTab = tab;
+      const people = tab === 'people';
+      $('peopleTab').classList.toggle('active', people);
+      $('aisTab').classList.toggle('active', !people);
+      $('peopleTab').setAttribute('aria-selected', String(people));
+      $('aisTab').setAttribute('aria-selected', String(!people));
+      $('peoplePanel').hidden = !people;
+      $('aisPanel').hidden = people;
+      $('discoveryInput').value = '';
+      $('discoveryInput').placeholder = people
+        ? 'Search people by name, username or profile ID...'
+        : 'Search AI assistants by name or category...';
+      people ? renderPeople() : renderAIs();
+      $('discoveryInput').focus();
+    }
 
-    </main>
+    function renderPeople() {
+      const query = $('discoveryInput').value.trim().toLowerCase();
+      const found = profiles.filter(p =>
+        [p.username, p.display_name, p.user_id]
+          .some(value => String(value || '').toLowerCase().includes(query))
+      );
 
-    <script src="/app.js" defer></script>
+      $('peopleStatus').textContent = profileLoadFinished
+        ? `${profiles.length} public profiles loaded`
+        : 'Loading public profiles...';
+
+      $('peopleResults').innerHTML = found.length
+        ? found.map(p => {
+            const name = p.display_name || p.username || 'OUR SEARCH user';
+            const avatar = p.avatar_url
+              ? `<img src="${safe(p.avatar_url)}" alt="">`
+              : safe(name.charAt(0).toUpperCase());
+            return `<div class="discovery-item">
+              <span class="discovery-avatar">${avatar}</span>
+              <span class="discovery-details">
+                <span class="discovery-name">${safe(name)}</span>
+                <span class="discovery-meta">@${safe(p.username || 'unknown')}</span>
+              </span>
+              <span class="discovery-badge">Person</span>
+            </div>`;
+          }).join('')
+        : `<div class="discovery-empty"><strong>${query ? 'No people found' : 'Find your people'}</strong>${query ? 'Try another name, username or profile ID.' : 'Search by username, display name or profile ID.'}</div>`;
+    }
+
+    function renderAIs() {
+      const query = $('discoveryInput').value.trim().toLowerCase();
+      const found = publishedAIs.filter(ai =>
+        [ai.name, ai.description, ai.category, ai.provider, ai.id]
+          .some(value => String(value || '').toLowerCase().includes(query))
+      );
+
+      $('aisStatus').textContent = aiLoadFinished
+        ? `${publishedAIs.length} published AI assistants loaded`
+        : 'Loading published AI assistants...';
+
+      $('aisResults').innerHTML = found.length
+        ? found.map(ai => `<div class="discovery-item">
+            <span class="discovery-avatar">✦</span>
+            <span class="discovery-details">
+              <span class="discovery-name">${safe(ai.name || 'Unnamed AI')}</span>
+              <span class="discovery-meta">${safe(ai.category || 'AI assistant')} · ${safe(ai.provider || 'AI provider')}</span>
+              ${ai.description ? `<span class="discovery-description">${safe(ai.description)}</span>` : ''}
+            </span>
+            <span class="discovery-badge">Published</span>
+          </div>`).join('')
+        : `<div class="discovery-empty"><strong>${query ? 'No AIs found' : 'No published AIs yet'}</strong>${query ? 'Try another AI name or category.' : 'Published Creator AI assistants will appear here.'}</div>`;
+    }
+
+    async function loadPeople() {
+      try {
+        const response = await fetch('/profile.html');
+        if (!response.ok) throw new Error('Could not load profile configuration.');
+
+        const html = await response.text();
+        const url = html.match(/SUPABASE_URL\s*=\s*['"]([^'"]+)/);
+        const key = html.match(/SUPABASE_ANON_KEY\s*=\s*['"]([^'"]+)/);
+        if (!url || !key) throw new Error('Supabase public configuration was not found.');
+
+        if (!window.ourSearchAuthStorageKey) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = '/account-manager.js';
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('Account manager failed to load.'));
+            document.head.appendChild(script);
+          });
+        }
+
+        const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
+        const client = createClient(url[1], key[1], {
+          auth: {
+            storageKey: window.ourSearchAuthStorageKey(),
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        });
+
+        const { data, error } = await client
+          .from('profiles')
+          .select('user_id,username,display_name,avatar_url')
+          .limit(100);
+
+        if (error) throw error;
+        profiles = data || [];
+      } catch (error) {
+        console.warn('People search unavailable:', error);
+        $('peopleStatus').textContent = 'People search could not load. Please check your connection.';
+      } finally {
+        profileLoadFinished = true;
+        renderPeople();
+      }
+    }
+
+    async function loadAIs() {
+      try {
+        const response = await fetch('/api/creator-ai/published');
+        if (!response.ok) throw new Error('Published AI request failed.');
+        const data = await response.json();
+        if (!data.ok || !Array.isArray(data.ais)) throw new Error(data.error || 'Invalid AI response.');
+        publishedAIs = data.ais;
+      } catch (error) {
+        console.warn('AI discovery unavailable:', error);
+        $('aisStatus').textContent = 'Published AI assistants could not load. Please try again later.';
+      } finally {
+        aiLoadFinished = true;
+        renderAIs();
+      }
+    }
+
+    $('peopleTab').addEventListener('click', () => setTab('people'));
+    $('aisTab').addEventListener('click', () => setTab('ais'));
+    $('discoveryInput').addEventListener('input', () => {
+      if (activeTab === 'people') renderPeople();
+      else renderAIs();
+    });
+
+    setTab('people');
+    loadPeople();
+    loadAIs();
+  </script>
+  <script src="/account-manager.js"></script>
 </body>
 </html>
