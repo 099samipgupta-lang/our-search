@@ -950,6 +950,14 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
                     )
                 )
 
+            elif path == "/api/search/discover":
+
+                result = (
+                    search_service.handle_request(
+                        payload
+                    )
+                )
+
             # ----------------------------------------------
             # Index
             # ----------------------------------------------
