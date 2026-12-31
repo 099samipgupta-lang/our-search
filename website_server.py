@@ -776,6 +776,16 @@ class WebsiteHandler(SimpleHTTPRequestHandler):
             handle_disconnect(self)
             return
 
+        if path == "/api/profile-auth/login":
+            from profile_auth_api import handle_login
+            handle_login(self)
+            return
+
+        if path == "/api/profile-auth/create":
+            from profile_auth_api import handle_create
+            handle_create(self)
+            return
+
         if path == "/api/creator-ai/chat":
             from creator_ai_api import handle_creator_ai_chat
             handle_creator_ai_chat(self)
