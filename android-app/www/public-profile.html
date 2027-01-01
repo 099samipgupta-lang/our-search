@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="/native-config.js"></script>
+  <script src="/native-api-bridge.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public Profile — Our Search</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/theme.js"></script>
+  <style>
+    .profile-page{width:min(100%,720px);margin:auto;padding:18px 16px 60px}
+    .profile-card{margin-top:12px;padding:0 0 28px;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+    .profile-back{display:block;padding:16px 18px;border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+    .profile-heading{display:flex;align-items:center;gap:24px;padding:24px 22px}
+    .profile-avatar{width:104px;height:104px;flex:0 0 104px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface,var(--line));font-size:35px;font-weight:700}
+    .profile-avatar img{width:100%;height:100%;object-fit:cover}
+    .profile-heading-info{flex:1;min-width:0}
+    .profile-heading h1{font-size:23px;margin:0 0 5px;overflow-wrap:anywhere}
+    .profile-muted{color:var(--muted);margin:5px 0}
+    .profile-stats{display:flex;justify-content:space-around;gap:8px;padding:17px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .profile-stat{text-align:center}
+    .profile-stat strong{display:block;font-size:19px}
+    .profile-stat span{font-size:12px;color:var(--muted)}
+    .profile-bio{padding:18px 20px 10px;overflow-wrap:anywhere}
+    .profile-actions{display:flex;gap:10px;padding:12px 20px 18px}
+    .profile-action{flex:1;min-height:44px;border:0;border-radius:10px;background:var(--accent,#3978e8);color:white;font:inherit;font-weight:700;cursor:pointer}
+    .profile-action.secondary{background:var(--surface,var(--line));color:var(--text);border:1px solid var(--line)}
+    .profile-notice{padding:0 20px;color:var(--muted);font-size:12px;min-height:18px}
+    .profile-highlights{padding:14px 18px 22px}
+    .profile-subheading{font-size:15px;font-weight:700;margin-bottom:14px}
+    .profile-highlight-list{display:flex;gap:20px}
+    .profile-highlight{text-align:center;min-width:62px;font-size:12px;color:var(--muted)}
+    .profile-highlight-circle{width:60px;height:60px;margin:0 auto 7px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:var(--surface,var(--line));font-size:23px}
+    .profile-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .profile-tab{padding:14px 5px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    .profile-tab.active{color:var(--text);border-bottom-color:var(--text)}
+    .profile-post-empty{text-align:center;padding:42px 15px;color:var(--muted);font-size:13px}
+    .profile-post-empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:7px}
+    .profile-loading{text-align:center;padding:50px 15px;color:var(--muted)}
+    @media(max-width:420px){.profile-heading{gap:16px;padding:20px 15px}.profile-avatar{width:88px;height:88px;flex-basis:88px}.profile-actions{padding-left:14px;padding-right:14px}}
+  </style>
+</head>
+<body>
+  <main class="profile-page">
+    <a href="/" class="search-logo">Our Search</a>
+    <section class="profile-card">
+      <button id="profileBack" class="profile-back" type="button">← Back</button>
+
+      <div id="profileLoading" class="profile-loading">Loading profile...</div>
+
+      <div id="profileContent" hidden>
+        <div class="profile-heading">
+          <div id="profileAvatar" class="profile-avatar"></div>
+          <div class="profile-heading-info">
+            <h1 id="profileName"></h1>
+            <p id="profileUsername" class="profile-muted"></p>
+          </div>
+        </div>
+
+        <div class="profile-stats">
+          <div class="profile-stat"><strong id="profilePosts">—</strong><span>Posts</span></div>
+          <div class="profile-stat"><strong id="profileFollowers">—</strong><span>Followers</span></div>
+          <div class="profile-stat"><strong id="profileFollowing">—</strong><span>Following</span></div>
+        </div>
+
+        <div class="profile-bio">
+          <strong id="profileBioName"></strong>
+          <p id="profileBio" class="profile-muted">No bio added yet.</p>
+        </div>
+
+        <div class="profile-actions">
+          <button id="followButton" class="profile-action" type="button">Follow</button>
+          <button id="messageButton" class="profile-action secondary" type="button">Message</button>
+        </div>
+        <div id="profileNotice" class="profile-notice" role="status"></div>
+
+        <div class="profile-highlights">
+          <div class="profile-subheading">Story highlights</div>
+          <div class="profile-highlight-list">
+            <div class="profile-highlight"><div class="profile-highlight-circle">＋</div>Highlights</div>
+            <div class="profile-highlight"><div class="profile-highlight-circle">◌</div>Stories</div>
+          </div>
+        </div>
+
+        <div class="profile-tabs" role="tablist">
+          <button class="profile-tab active" data-tab="posts" type="button">▦ Posts</button>
+          <button class="profile-tab" data-tab="reels" type="button">▶ Reels</button>
+          <button class="profile-tab" data-tab="tagged" type="button">♙ Tagged</button>
+        </div>
+        <div id="profilePostGrid" class="profile-post-empty">
+          <strong>No posts yet</strong>
+          Shared posts will appear here.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    const $ = id => document.getElementById(id);
+    const userId = new URLSearchParams(location.search).get('user_id');
+
+    $('profileBack').addEventListener('click', () => {
+      if (history.length > 1) history.back();
+      else location.href = '/search.html';
+    });
+
+    function avatarMarkup(url, name) {
+      if (url) {
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = '';
+        $('profileAvatar').replaceChildren(img);
+      } else {
+        $('profileAvatar').textContent = String(name || '?').charAt(0).toUpperCase();
+      }
+    }
+
+    async function loadProfile() {
+      if (!userId) throw new Error('Profile ID is missing.');
+
+      const response = await fetch('/profile.html');
+      if (!response.ok) throw new Error('Profile service is unavailable.');
+      const source = await response.text();
+
+      const url = source.match(/SUPABASE_URL\s*=\s*['"]([^'"]+)/);
+      const key = source.match(/SUPABASE_ANON_KEY\s*=\s*['"]([^'"]+)/);
+      if (!url || !key) throw new Error('Profile configuration unavailable.');
+
+      if (!window.ourSearchAuthStorageKey) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = '/account-manager.js';
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+
+      const {createClient} = await import('https://esm.sh/@supabase/supabase-js@2');
+      const client = createClient(url[1], key[1], {
+        auth: {
+          storageKey: window.ourSearchAuthStorageKey(),
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+
+      let result = await client.from('profiles')
+        .select('user_id,username,display_name,avatar_url,bio')
+        .eq('user_id', userId).maybeSingle();
+
+      if (result.error) {
+        result = await client.from('profiles')
+          .select('user_id,username,display_name,avatar_url')
+          .eq('user_id', userId).maybeSingle();
+      }
+
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error('This profile could not be found.');
+
+      const person = result.data;
+      const name = person.display_name || person.username || 'OUR SEARCH user';
+
+      $('profileName').textContent = name;
+      $('profileUsername').textContent = '@' + (person.username || '');
+      $('profileBioName').textContent = person.display_name || '';
+      $('profileBio').textContent = person.bio || 'No bio added yet.';
+      avatarMarkup(person.avatar_url, name);
+
+      $('profileLoading').hidden = true;
+      $('profileContent').hidden = false;
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach(item =>
+          item.classList.toggle('active', item === tab)
+        );
+
+        const states = {
+          posts: ['No posts yet', 'Shared posts will appear here.'],
+          reels: ['No reels yet', 'Shared reels will appear here.'],
+          tagged: ['No tagged posts', 'Tagged posts will appear here.']
+        };
+        const [heading, description] = states[tab.dataset.tab];
+        $('profilePostGrid').innerHTML =
+          '<strong>' + heading + '</strong>' + description;
+      });
+    });
+
+    $('followButton').addEventListener('click', () => {
+      $('profileNotice').textContent = 'Follow feature is not connected yet.';
+    });
+    $('messageButton').addEventListener('click', () => {
+      $('profileNotice').textContent = 'Direct messaging is not connected yet.';
+    });
+
+    loadProfile().catch(error => {
+      console.error('Public profile failed to load:', error);
+      $('profileLoading').textContent = error.message || 'Could not load this profile.';
+    });
+  </script>
+  <script src="/account-manager.js"></script>
+</body>
+</html>

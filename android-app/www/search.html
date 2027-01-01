@@ -33,35 +33,6 @@
     .search-status{font-size:13px;color:var(--muted);padding:9px 2px}
     .history-remove{border:0;background:transparent;color:var(--muted);font-size:19px;padding:8px;cursor:pointer}
 
-    .public-profile{margin-top:18px;padding:0 0 28px;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
-    .profile-back{display:block;border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;padding:16px 18px}
-    .profile-heading{display:flex;align-items:center;gap:24px;padding:18px 22px 20px}
-    .public-profile-avatar{width:104px;height:104px;flex:0 0 104px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface,var(--line));font-size:35px;font-weight:700;border:3px solid var(--line)}
-    .public-profile-avatar img{width:100%;height:100%;object-fit:cover}
-    .profile-heading-info{flex:1;min-width:0}
-    .public-profile h2{font-size:21px;margin:0 0 5px;overflow-wrap:anywhere}
-    .public-profile p{color:var(--muted);margin:5px 0}
-    .profile-stats{display:flex;justify-content:space-around;gap:8px;padding:15px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-    .profile-stat{text-align:center;min-width:0}
-    .profile-stat strong{display:block;font-size:18px;color:var(--text)}
-    .profile-stat span{font-size:12px;color:var(--muted)}
-    .profile-bio{padding:16px 20px 10px;overflow-wrap:anywhere}
-    .profile-actions{display:flex;gap:10px;padding:10px 20px 18px}
-    .profile-action{flex:1;min-height:42px;border:0;border-radius:10px;background:var(--accent,#3978e8);color:white;font:inherit;font-weight:700;cursor:pointer}
-    .profile-action.secondary{background:var(--surface,var(--line));color:var(--text);border:1px solid var(--line)}
-    .profile-notice{padding:0 20px;color:var(--muted);font-size:12px;min-height:18px}
-    .profile-highlights{padding:12px 18px 20px}
-    .profile-subheading{font-size:14px;font-weight:700;margin-bottom:13px}
-    .profile-highlight-list{display:flex;gap:18px;overflow-x:auto}
-    .profile-highlight{text-align:center;min-width:62px;font-size:11px;color:var(--muted)}
-    .profile-highlight-circle{width:58px;height:58px;margin:0 auto 6px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:var(--surface,var(--line));font-size:23px}
-    .profile-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-    .profile-tab{padding:13px 5px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-    .profile-tab.active{color:var(--text);border-bottom-color:var(--text)}
-    .profile-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding-top:3px}
-    .profile-post-empty{grid-column:1/-1;text-align:center;padding:38px 15px;color:var(--muted);font-size:13px}
-    .profile-post-empty strong{display:block;color:var(--text);font-size:16px;margin-bottom:7px}
-    @media(max-width:420px){.profile-heading{gap:15px;padding:15px}.public-profile-avatar{width:86px;height:86px;flex-basis:86px}.profile-stat strong{font-size:16px}.profile-actions{padding-left:14px;padding-right:14px}}
     [hidden]{display:none!important}
   </style>
 </head>
@@ -92,61 +63,7 @@
     </section>
 
 
-    <section id="profileView" class="public-profile" hidden aria-live="polite">
-      <button id="profileBack" class="profile-back" type="button">← Back to search</button>
 
-      <div class="profile-heading">
-        <div id="profileAvatar" class="public-profile-avatar"></div>
-        <div class="profile-heading-info">
-          <h2 id="profileName"></h2>
-          <p id="profileUsername"></p>
-        </div>
-      </div>
-
-      <div class="profile-stats">
-        <div class="profile-stat"><strong id="profilePostCount">—</strong><span>Posts</span></div>
-        <div class="profile-stat"><strong id="profileFollowerCount">—</strong><span>Followers</span></div>
-        <div class="profile-stat"><strong id="profileFollowingCount">—</strong><span>Following</span></div>
-      </div>
-
-      <div class="profile-bio">
-        <strong id="profileBioName"></strong>
-        <p id="profileBio">No bio added yet.</p>
-      </div>
-
-      <div class="profile-actions">
-        <button id="profileFollow" class="profile-action" type="button">Follow</button>
-        <button id="profileMessage" class="profile-action secondary" type="button">Message</button>
-      </div>
-      <div id="profileNotice" class="profile-notice" role="status"></div>
-
-      <div class="profile-highlights">
-        <div class="profile-subheading">Story highlights</div>
-        <div class="profile-highlight-list">
-          <div class="profile-highlight">
-            <div class="profile-highlight-circle">＋</div>
-            Highlights
-          </div>
-          <div class="profile-highlight">
-            <div class="profile-highlight-circle">◌</div>
-            Stories
-          </div>
-        </div>
-      </div>
-
-      <div class="profile-tabs" role="tablist" aria-label="Profile content">
-        <button class="profile-tab active" type="button" data-profile-tab="posts">▦ Posts</button>
-        <button class="profile-tab" type="button" data-profile-tab="reels">▶ Reels</button>
-        <button class="profile-tab" type="button" data-profile-tab="tagged">♙ Tagged</button>
-      </div>
-
-      <div id="profilePostGrid" class="profile-post-grid">
-        <div class="profile-post-empty">
-          <strong>No posts yet</strong>
-          This user's shared content will appear here.
-        </div>
-      </div>
-    </section>
 
   </main>
 
@@ -205,34 +122,8 @@
         avatar: person.avatar_url
       });
 
-      activeProfile = person;
-      $('searchHome').hidden = true;
-      $('searchResultsPage').hidden = true;
-      $('profileView').hidden = false;
-
-      $('profileName').textContent = person.display_name || person.username || 'OUR SEARCH user';
-      $('profileUsername').textContent = '@' + (person.username || '');
-      $('profileBioName').textContent = person.display_name || '';
-      $('profileBio').textContent = person.bio || 'No bio added yet.';
-      $('profileAvatar').innerHTML = avatarMarkup(
-        person.avatar_url,
-        person.display_name || person.username
-      );
-
-      $('profilePostCount').textContent = '—';
-      $('profileFollowerCount').textContent = '—';
-      $('profileFollowingCount').textContent = '—';
-      $('profileNotice').textContent = '';
-      $('searchInput').blur();
-
-      document.querySelectorAll('[data-profile-tab]').forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.profileTab === 'posts');
-      });
-      $('profilePostGrid').innerHTML = `
-        <div class="profile-post-empty">
-          <strong>No posts yet</strong>
-          This user's shared content will appear here.
-        </div>`;
+      window.location.href = '/public-profile.html?user_id='
+        + encodeURIComponent(person.user_id);
     }
 
     function openAI(ai) {
@@ -304,14 +195,12 @@
       const query = $('searchInput').value.trim().toLowerCase();
 
       if (!query) {
-        $('profileView').hidden = true;
         $('searchHome').hidden = false;
         $('searchResultsPage').hidden = true;
         renderHistory();
         return;
       }
 
-      $('profileView').hidden = true;
       $('searchHome').hidden = searchSubmitted;
       $('searchResultsPage').hidden = !searchSubmitted;
 
@@ -479,13 +368,6 @@
       saveHistory([]);
       renderHistory();
     });
-    $('profileBack').addEventListener('click', () => {
-      activeProfile = null;
-      $('profileView').hidden = true;
-      $('searchHome').hidden = false;
-      renderResults();
-    });
-
     $('resultsBack').addEventListener('click', () => {
       searchSubmitted = false;
       submittedQuery = '';
@@ -493,34 +375,6 @@
       renderResults();
     });
 
-
-    document.querySelectorAll('[data-profile-tab]').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('[data-profile-tab]').forEach(item => {
-          item.classList.toggle('active', item === tab);
-        });
-
-        const labels = {
-          posts: ['No posts yet', 'This user has not shared any posts yet.'],
-          reels: ['No reels yet', 'This user has not shared any reels yet.'],
-          tagged: ['No tagged posts', 'Tagged posts will appear here.']
-        };
-
-        const [heading, description] = labels[tab.dataset.profileTab];
-        $('profilePostGrid').innerHTML = `
-          <div class="profile-post-empty">
-            <strong>${heading}</strong>${description}
-          </div>`;
-      });
-    });
-
-    $('profileFollow').addEventListener('click', () => {
-      $('profileNotice').textContent = 'Follow will be available when social connections are connected.';
-    });
-
-    $('profileMessage').addEventListener('click', () => {
-      $('profileNotice').textContent = 'Direct messaging will be available when user-to-user chat is connected.';
-    });
 
     async function loadPeople() {
       try {
