@@ -70,6 +70,12 @@
   <script type="module">
     const $ = id => document.getElementById(id);
     const HISTORY_KEY = 'os_search_history_v1';
+    let historyUserId = null;
+
+    function getHistoryKey() {
+      return HISTORY_KEY + ':' + historyUserId;
+    }
+
     const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({
       '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
     }[c]));
@@ -82,14 +88,16 @@
     let searchSubmitted = false;
 
     function readHistory() {
+      if (!historyUserId) return [];
       try {
-        const items = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        const items = JSON.parse(localStorage.getItem(getHistoryKey()) || '[]');
         return Array.isArray(items) ? items : [];
       } catch { return []; }
     }
 
     function saveHistory(items) {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 30)));
+      if (!historyUserId) return;
+      localStorage.setItem(getHistoryKey(), JSON.stringify(items.slice(0, 30)));
     }
 
     function remember(item) {
@@ -407,6 +415,8 @@
 
         const {data: authData, error: authError} = await client.auth.getUser();
         const currentUserId = authError ? null : authData?.user?.id || null;
+        historyUserId = currentUserId || 'guest';
+        renderHistory();
 
         let {data, error} = await client.from('profiles')
           .select('user_id,username,display_name,avatar_url,bio').limit(100);
