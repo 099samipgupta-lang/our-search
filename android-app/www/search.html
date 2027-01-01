@@ -405,6 +405,9 @@
           }
         });
 
+        const {data: authData, error: authError} = await client.auth.getUser();
+        const currentUserId = authError ? null : authData?.user?.id || null;
+
         let {data, error} = await client.from('profiles')
           .select('user_id,username,display_name,avatar_url,bio').limit(100);
 
@@ -416,7 +419,9 @@
         }
 
         if (error) throw error;
-        profiles = data || [];
+        profiles = (data || []).filter(person =>
+          !currentUserId || String(person.user_id) !== String(currentUserId)
+        );
       } catch (error) {
         console.warn('People search unavailable:', error);
         $('searchStatus').textContent = 'People could not be loaded. Check your connection.';
