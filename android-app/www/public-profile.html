@@ -375,7 +375,8 @@
       await toggleFollow();
     });
     $('messageButton').addEventListener('click', () => {
-      $('profileNotice').textContent = 'Direct messaging is not connected yet.';
+      if (!userId) return;
+      window.location.href = '/chat.html?user_id=' + encodeURIComponent(userId);
     });
 
     loadProfile().catch(error => {

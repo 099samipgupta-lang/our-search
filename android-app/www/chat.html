@@ -304,13 +304,80 @@ function openAI(aiId,historyId=null,requestedName='',requestedType=''){
  $('convoAvatar').textContent='✦';
  showConversation(c.messages||[],aiType==='creator'?'Creator AI connection selected. Send a message to start chatting.':'Local Qwen is connected through your phone. Send a message to start chatting.');
 }
-function openPerson(id){
- closeHistory();$('historyToggle').classList.add('hidden');
- const p=profiles.find(x=>x.user_id===id);if(!p)return;
- activeChat={type:'person',id:p.user_id,name:p.display_name||p.username};
- $('convoName').textContent=activeChat.name;$('convoType').textContent='@'+p.username;
- $('convoAvatar').textContent=(activeChat.name[0]||'U').toUpperCase();
- showConversation([],`You opened @${p.username}. Secure private messaging has not been connected yet, so messages cannot be delivered.`);
+let directPollTimer=null;
+
+function stopDirectPolling(){
+ if(directPollTimer){clearInterval(directPollTimer);directPollTimer=null;}
+}
+
+async function loadDirectMessages(conversationId){
+ if(!chatSupabase)return;
+ const {data,error}=await chatSupabase
+  .from('messages')
+  .select('id,conversation_id,sender_id,body,created_at')
+  .eq('conversation_id',conversationId)
+  .order('created_at',{ascending:true});
+ if(error)throw error;
+ if(activeChat?.type!=='person'||activeChat.conversationId!==conversationId)return;
+ $('messages').innerHTML=(data||[]).map(m=>
+  `<div class="bubble" data-message-id="${safe(m.id)}">${safe(m.body)}</div>`
+ ).join('');
+ $('messages').scrollTop=$('messages').scrollHeight;
+}
+
+async function openPerson(id){
+ stopDirectPolling();
+ closeHistory();
+ $('historyToggle').classList.add('hidden');
+ $('conversation').classList.remove('hidden');
+ $('messages').innerHTML='<div class="bubble">Connecting to secure conversation…</div>';
+
+ try{
+  if(!chatSupabase)throw new Error('Messaging is unavailable. Please check your connection and sign-in.');
+
+  let p=profiles.find(x=>String(x.user_id)===String(id));
+  if(!p){
+   const result=await chatSupabase.from('profiles')
+    .select('user_id,username,display_name,avatar_url')
+    .eq('user_id',id).maybeSingle();
+   if(result.error)throw result.error;
+   p=result.data;
+  }
+  if(!p)throw new Error('This profile could not be found.');
+
+  const {data:userData,error:userError}=await chatSupabase.auth.getUser();
+  const currentUser=userData?.user;
+  if(userError||!currentUser)throw new Error('Please sign in again to use private messages.');
+
+  const {data:conversationId,error:conversationError}=await chatSupabase
+   .rpc('get_or_create_conversation',{p_other_user_id:p.user_id});
+  if(conversationError)throw conversationError;
+  if(!conversationId)throw new Error('Could not create the conversation.');
+
+  activeChat={
+   type:'person',
+   id:p.user_id,
+   conversationId,
+   currentUserId:currentUser.id,
+   name:p.display_name||p.username,
+   username:p.username
+  };
+
+  $('convoName').textContent=activeChat.name;
+  $('convoType').textContent='@'+p.username;
+  $('convoAvatar').textContent=(activeChat.name[0]||'U').toUpperCase();
+  $('messageInput').placeholder='Message @'+p.username;
+
+  await loadDirectMessages(conversationId);
+
+  directPollTimer=setInterval(()=>{
+   if(activeChat?.type==='person'&&activeChat.conversationId===conversationId){
+    loadDirectMessages(conversationId).catch(error=>console.warn('Message refresh failed:',error));
+   }
+  },2500);
+ }catch(error){
+  $('messages').innerHTML=`<div class="bubble">${safe(error.message||'Could not open this conversation.')}</div>`;
+ }
 }
 function showConversation(items,intro){
  $('messages').innerHTML=`<div class="bubble">${safe(intro)}</div>`+(items||[]).map(m=>`<div class="bubble">${safe(m.text)}</div>`).join('');
@@ -321,7 +388,7 @@ function showConversation(items,intro){
  $('messageInput').focus();
  $('messages').scrollTop=$('messages').scrollHeight;
 }
-$('back').addEventListener('click',()=>{$('conversation').classList.add('hidden');activeChat=null;renderCreatorCapabilities();});
+$('back').addEventListener('click',()=>{stopDirectPolling();$('conversation').classList.add('hidden');activeChat=null;renderCreatorCapabilities();});
 $('peopleTab').addEventListener('click',()=>setTab('people'));
 $('aiTab').addEventListener('click',()=>setTab('ai'));
 $('search').addEventListener('input',()=>activeTab==='people'?renderPeople():renderAI());
@@ -335,7 +402,33 @@ $('composer').addEventListener('submit',async e=>{
  e.preventDefault();
  const input=$('messageInput'), text=input.value.trim();
  if(!text||!activeChat)return;
- if(activeChat.type!=='ai'){input.value='';return;}
+
+ if(activeChat.type==='person'){
+  const chat=activeChat;
+  const send=$('composer').querySelector('button');
+  send.disabled=true;
+  try{
+   if(!chatSupabase)throw new Error('Messaging is not connected.');
+   const {data:userData,error:userError}=await chatSupabase.auth.getUser();
+   if(userError||!userData?.user)throw new Error('Please sign in again.');
+   const {error}=await chatSupabase.from('messages').insert({
+    conversation_id:chat.conversationId,
+    sender_id:userData.user.id,
+    body:text
+   });
+   if(error)throw error;
+   input.value='';
+   await loadDirectMessages(chat.conversationId);
+  }catch(error){
+   $('messages').innerHTML+=`<div class="bubble">Message not sent: ${safe(error.message)}</div>`;
+   $('messages').scrollTop=$('messages').scrollHeight;
+  }finally{
+   send.disabled=false;
+   input.focus();
+  }
+  return;
+ }
+
  const chats=readChats(), c=activeChat.conversation;
  if(!c)return;
  c.messages=c.messages||[];
@@ -431,6 +524,8 @@ try{
    });
    const {data}=await chatSupabase.from('profiles').select('user_id,username,display_name,avatar_url').limit(100);
    profiles=data||[];renderPeople();
+   const personId=params.get('user_id');
+   if(personId)await openPerson(personId);
   }
  }
 }catch(e){console.warn('Profile search unavailable until configured.',e);}
