@@ -65,7 +65,19 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:10;display:flex;justify-conte
 nav a{flex:1;text-align:center;text-decoration:none;color:var(--muted);font-size:11px;display:flex;flex-direction:column;gap:4px;align-items:center}
 nav a span:first-child{font-size:21px}nav a.active{color:var(--cyan)}
 @media(min-width:600px){main{padding-top:30px}.item{padding:15px}}
-</style>
+
+.nav-notification-dot{
+ position:absolute;
+ top:7px;
+ right:12px;
+ width:9px;
+ height:9px;
+ border-radius:50%;
+ background:#e53935;
+ border:2px solid var(--surface,#fff);
+}
+.unread-count{font-weight:800;color:var(--text,#111);}
+\n</style>
 
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
@@ -99,7 +111,7 @@ nav a span:first-child{font-size:21px}nav a.active{color:var(--cyan)}
 </main>
 <nav aria-label="Main navigation">
   <a href="/home1.html"><span>✦</span><span>Home 1</span></a>
-  <a href="/chat.html" class="active" aria-current="page"><span>☏</span><span>Chat</span></a>
+  <a href="/chat.html" class="active" aria-current="page"><span>☏</span><span>Chat</span><span id="chatUnreadDot" class="nav-notification-dot" hidden aria-label="Unread messages"></span></a>
   <a href="/home1.html#storiesRow"><span>＋</span><span>Create</span></a>
   <a href="/profile.html"><span>♙</span><span>Profile</span></a>
   <a href="/"><span>⌕</span><span>Home 2</span></a>
@@ -213,7 +225,10 @@ function closeHistory(){
 function renderPeople(){
  const q=$('search').value.trim().toLowerCase();
  const found=profiles.filter(p=>(p.username+' '+p.display_name).toLowerCase().includes(q));
- $('peopleList').innerHTML=found.length?found.map(p=>`<button class="item" data-person="${safe(p.user_id)}"><span class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}" alt="">`:safe((p.display_name||p.username||'U')[0].toUpperCase())}</span><span class="details"><span class="name">${safe(p.display_name||p.username)}</span><span class="handle">@${safe(p.username)}</span></span><span class="arrow">›</span></button>`).join(''):`<div class="empty"><strong>${q?'No people found':'Find your people'}</strong>${q?'Try another name or username.':'Search by username or display name.'}</div>`;
+ $('peopleList').innerHTML=found.length?found.map(p=>{
+  const unread=unreadCounts[String(p.user_id)]||0;
+  return `<button class="item" data-person="${safe(p.user_id)}"><span class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}" alt="">`:safe((p.display_name||p.username||'U')[0].toUpperCase())}</span><span class="details"><span class="name">${safe(p.display_name||p.username)}${unread?` <span class="unread-count">(${unread})</span>`:''}</span><span class="handle">@${safe(p.username)}</span></span><span class="arrow">›</span></button>`;
+ }).join(''):`<div class="empty"><strong>${q?'No people found':'Find your people'}</strong>${q?'Try another name or username.':'Search by username or display name.'}</div>`;
  $('peopleList').querySelectorAll('[data-person]').forEach(b=>b.addEventListener('click',()=>openPerson(b.dataset.person)));
 }
 function makeConversationId(){
@@ -305,6 +320,61 @@ function openAI(aiId,historyId=null,requestedName='',requestedType=''){
  showConversation(c.messages||[],aiType==='creator'?'Creator AI connection selected. Send a message to start chatting.':'Local Qwen is connected through your phone. Send a message to start chatting.');
 }
 let directPollTimer=null;
+let unreadPollTimer=null;
+let unreadCounts={};
+
+async function loadUnreadCounts(){
+ if(!chatSupabase)return;
+ const {data:userData,error:userError}=await chatSupabase.auth.getUser();
+ const user=userData?.user;
+ if(userError||!user)return;
+
+ const {data:conversations,error:conversationError}=await chatSupabase
+  .from('conversations')
+  .select('id,participant_one,participant_two')
+  .or(`participant_one.eq.${user.id},participant_two.eq.${user.id}`);
+ if(conversationError)throw conversationError;
+
+ const list=conversations||[];
+ const counts={};
+ if(list.length){
+  const ids=list.map(c=>c.id);
+  const {data:reads,error:readError}=await chatSupabase
+   .from('conversation_reads')
+   .select('conversation_id,last_read_at')
+   .eq('user_id',user.id);
+  if(readError)throw readError;
+
+  const readMap=new Map((reads||[]).map(r=>[r.conversation_id,new Date(r.last_read_at).getTime()]));
+  const {data:messages,error:messageError}=await chatSupabase
+   .from('messages')
+   .select('conversation_id,created_at')
+   .in('conversation_id',ids)
+   .neq('sender_id',user.id);
+  if(messageError)throw messageError;
+
+  const byConversation={};
+  for(const message of messages||[]){
+   const readAt=readMap.get(message.conversation_id)||0;
+   if(new Date(message.created_at).getTime()>readAt){
+    byConversation[message.conversation_id]=(byConversation[message.conversation_id]||0)+1;
+   }
+  }
+
+  for(const conversation of list){
+   const otherId=String(conversation.participant_one)===String(user.id)
+    ?conversation.participant_two:conversation.participant_one;
+   const count=byConversation[conversation.id]||0;
+   if(count)counts[String(otherId)]=count;
+  }
+ }
+
+ unreadCounts=counts;
+ const total=Object.values(counts).reduce((sum,n)=>sum+n,0);
+ const dot=$('chatUnreadDot');
+ if(dot)dot.hidden=total===0;
+ if($('peopleList'))renderPeople();
+}
 
 function stopDirectPolling(){
  if(directPollTimer){clearInterval(directPollTimer);directPollTimer=null;}
@@ -323,6 +393,18 @@ async function loadDirectMessages(conversationId){
   `<div class="bubble" data-message-id="${safe(m.id)}">${safe(m.body)}</div>`
  ).join('');
  $('messages').scrollTop=$('messages').scrollHeight;
+
+ const incoming=(data||[]).filter(m=>String(m.sender_id)!==String(activeChat.currentUserId));
+ if(incoming.length){
+  const latest=incoming.reduce((a,b)=>new Date(a.created_at)>new Date(b.created_at)?a:b);
+  const {error:readError}=await chatSupabase.from('conversation_reads').upsert({
+   conversation_id:conversationId,
+   user_id:activeChat.currentUserId,
+   last_read_at:latest.created_at
+  },{onConflict:'conversation_id,user_id'});
+  if(readError)throw readError;
+  await loadUnreadCounts();
+ }
 }
 
 async function openPerson(id){
@@ -524,6 +606,10 @@ try{
    });
    const {data}=await chatSupabase.from('profiles').select('user_id,username,display_name,avatar_url').limit(100);
    profiles=data||[];renderPeople();
+   await loadUnreadCounts().catch(error=>console.warn('Unread messages unavailable:',error));
+   if(!unreadPollTimer)unreadPollTimer=setInterval(()=>{
+    loadUnreadCounts().catch(error=>console.warn('Unread refresh failed:',error));
+   },2500);
    const personId=params.get('user_id');
    if(personId)await openPerson(personId);
   }
