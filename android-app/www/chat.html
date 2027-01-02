@@ -60,6 +60,11 @@ h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}
 .bubble{align-self:flex-start;max-width:85%;background:var(--panel);border:1px solid var(--border);border-radius:16px 16px 16px 4px;padding:13px;line-height:1.5}
 .bubble.incoming{align-self:flex-start;background:#ffffff;color:#17202a;border:1px solid #e5e7eb;border-radius:16px 16px 16px 4px}
 .bubble.outgoing{align-self:flex-end;background:#25d366;color:#06210f;border:1px solid #20bd5b;border-radius:16px 16px 4px 16px}
+.bubble-meta{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:4px;font-size:10px;line-height:1;color:#286b43}
+.receipt-tick{width:17px;height:12px;display:block;overflow:visible}
+.receipt-tick path{fill:none;stroke:#718096;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.receipt-tick.delivered path{stroke:#718096}
+.receipt-tick.read path{stroke:#1688ed}
 
 .composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .composer input{min-width:0;flex:1;border-radius:24px;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:12px 15px}
@@ -449,6 +454,16 @@ function startUnreadRealtime(userId){
 
    loadUnreadCounts().catch(error=>console.warn('Realtime unread refresh failed:',error));
 
+   if(String(message.sender_id)!==String(userId)){
+    chatSupabase.from('messages')
+     .update({delivered_at:new Date().toISOString()})
+     .eq('id',message.id)
+     .is('delivered_at',null)
+     .then(({error})=>{
+      if(error)console.warn('Delivery acknowledgement failed:',error);
+     });
+   }
+
    if(activeChat?.type==='person'&&activeChat.conversationId===message.conversation_id){
     loadDirectMessages(message.conversation_id).catch(error=>console.warn('Realtime message refresh failed:',error));
    }
@@ -464,19 +479,43 @@ async function loadDirectMessages(conversationId){
  if(!chatSupabase)return;
  const {data,error}=await chatSupabase
   .from('messages')
-  .select('id,conversation_id,sender_id,body,created_at')
+  .select('id,conversation_id,sender_id,body,created_at,delivered_at,read_at')
   .eq('conversation_id',conversationId)
   .order('created_at',{ascending:true});
  if(error)throw error;
  if(activeChat?.type!=='person'||activeChat.conversationId!==conversationId)return;
+
  $('messages').innerHTML=(data||[]).map(m=>{
   const outgoing=String(m.sender_id)===String(activeChat.currentUserId);
-  return `<div class="bubble ${outgoing?'outgoing':'incoming'}" data-message-id="${safe(m.id)}">${safe(m.body)}</div>`;
+  const time=new Date(m.created_at).toLocaleTimeString([],{
+   hour:'numeric',minute:'2-digit'
+  });
+  let receipt='';
+  if(outgoing){
+   const status=m.read_at?'read':m.delivered_at?'delivered':'sent';
+   const paths=status==='sent'
+    ?'<path d="M2 6.5 5.5 10 14 1.5"/>'
+    :'<path d="M1 6.5 4.5 10 12.5 1.5"/><path d="M6 6.5 9.5 10 17.5 1.5"/>';
+   receipt=`<svg class="receipt-tick ${status}" viewBox="0 0 19 12" aria-label="${status}" role="img">${paths}</svg>`;
+  }
+  return `<div class="bubble ${outgoing?'outgoing':'incoming'}" data-message-id="${safe(m.id)}"><div>${safe(m.body)}</div><div class="bubble-meta"><span>${safe(time)}</span>${receipt}</div></div>`;
  }).join('');
  $('messages').scrollTop=$('messages').scrollHeight;
 
  const incoming=(data||[]).filter(m=>String(m.sender_id)!==String(activeChat.currentUserId));
  if(incoming.length){
+  const incomingIds=incoming.filter(m=>!m.read_at).map(m=>m.id);
+  if(incomingIds.length){
+   const {error:receiptError}=await chatSupabase.from('messages')
+    .update({
+     delivered_at:new Date().toISOString(),
+     read_at:new Date().toISOString()
+    })
+    .in('id',incomingIds)
+    .is('read_at',null);
+   if(receiptError)throw receiptError;
+  }
+
   const latest=incoming.reduce((a,b)=>new Date(a.created_at)>new Date(b.created_at)?a:b);
   const {error:readError}=await chatSupabase.from('conversation_reads').upsert({
    conversation_id:conversationId,
