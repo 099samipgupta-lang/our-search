@@ -860,6 +860,90 @@
     }
     #storyUpload { display: none; }
 
+
+    .creator-feed-header {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:13px 16px 10px;
+    }
+    .creator-feed-avatar {
+      width:38px;height:38px;border-radius:50%;
+      object-fit:cover;flex-shrink:0;
+      background:#26364c;border:1px solid var(--feed-border);
+    }
+    .creator-feed-avatar-fallback {
+      display:grid;place-items:center;
+      color:white;font-weight:800;font-size:15px;
+    }
+    .creator-feed-identity {min-width:0;display:flex;flex-direction:column;gap:2px}
+    .creator-feed-username {
+      color:var(--feed-text);font-size:13px;font-weight:750;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    }
+    .creator-feed-label {color:var(--feed-muted);font-size:11px}
+    .creator-feed-actions {
+      display:flex;align-items:center;gap:21px;
+      padding:11px 16px 14px;border-top:1px solid var(--feed-border);
+    }
+    .creator-feed-action {
+      display:inline-flex;align-items:center;justify-content:center;
+      gap:6px;padding:3px 0;border:0;background:transparent;
+      color:var(--feed-text);font-size:12px;
+    }
+    .creator-feed-action svg {
+      width:23px;height:23px;fill:none;stroke:currentColor;
+      stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+    }
+    .creator-feed-action.liked {color:#ff4d73}
+    .creator-feed-action.saved {color:var(--feed-blue)}
+    .creator-feed-action:last-child {margin-left:auto}
+
+
+      .creator-ai-comments-modal {
+        position:fixed;inset:0;z-index:10050;
+        display:none;align-items:center;justify-content:center;
+        padding:18px;background:rgba(0,0,0,.65);
+      }
+      .creator-ai-comments-modal.open {display:flex}
+      .creator-ai-comments-box {
+        width:100%;max-width:440px;max-height:78vh;
+        display:flex;flex-direction:column;overflow:hidden;
+        background:var(--feed-card,#fff);color:var(--feed-text,#111);
+        border:1px solid var(--feed-border,#ddd);border-radius:18px;
+      }
+      .creator-ai-comments-head {
+        display:flex;align-items:center;justify-content:space-between;
+        padding:16px;border-bottom:1px solid var(--feed-border,#ddd);
+      }
+      .creator-ai-comments-list {
+        overflow-y:auto;min-height:120px;padding:14px;
+        display:flex;flex-direction:column;gap:15px;
+      }
+      .creator-ai-comment-item {display:flex;gap:10px;align-items:flex-start}
+      .creator-ai-comment-avatar {
+        width:34px;height:34px;border-radius:50%;flex-shrink:0;
+        display:grid;place-items:center;object-fit:cover;
+        background:#26364c;color:white;font-weight:700;
+      }
+      .creator-ai-comment-content {min-width:0;flex:1;font-size:13px}
+      .creator-ai-comment-content strong {margin-right:7px}
+      .creator-ai-comment-content p {margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+      .creator-ai-comment-time {font-size:10px;color:var(--feed-muted,#888)}
+      .creator-ai-comment-compose {
+        display:flex;gap:8px;padding:12px;
+        border-top:1px solid var(--feed-border,#ddd);
+      }
+      .creator-ai-comment-compose input {
+        min-width:0;flex:1;border:1px solid var(--feed-border,#ddd);
+        border-radius:22px;padding:11px 14px;
+        background:transparent;color:inherit;
+      }
+      .creator-ai-comment-compose button {
+        border:0;border-radius:20px;padding:0 16px;
+        background:var(--feed-blue,#2878e8);color:white;font-weight:700;
+      }
+
   </style>
 
 <link rel="stylesheet" href="/theme.css">
@@ -1188,6 +1272,225 @@
       });
 
 
+
+      let creatorSocialClientPromise = null;
+
+      async function getCreatorSocialClient() {
+        if (creatorSocialClientPromise) return creatorSocialClientPromise;
+
+        creatorSocialClientPromise = (async () => {
+          const response = await fetch("/profile.html");
+          if (!response.ok) throw new Error("Supabase configuration unavailable.");
+          const html = await response.text();
+          const url = html.match(/SUPABASE_URL\s*=\s*['"]([^'"]+)/);
+          const key = html.match(/SUPABASE_ANON_KEY\s*=\s*['"]([^'"]+)/);
+          if (!url || !key) throw new Error("Supabase configuration not found.");
+
+          if (!window.ourSearchAuthStorageKey) {
+            await new Promise((resolve, reject) => {
+              const script = document.createElement("script");
+              script.src = "/account-manager.js";
+              script.onload = resolve;
+              script.onerror = () => reject(new Error("Account manager unavailable."));
+              document.head.appendChild(script);
+            });
+          }
+
+          const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+          const client = createClient(url[1], key[1], {
+            auth: {
+              storageKey: window.ourSearchAuthStorageKey(),
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true
+            }
+          });
+
+          const { data, error } = await client.auth.getUser();
+          if (error || !data?.user) throw new Error("Please sign in to use AI engagement.");
+          return { client, user: data.user };
+        })();
+
+        try {
+          return await creatorSocialClientPromise;
+        } catch (error) {
+          creatorSocialClientPromise = null;
+          throw error;
+        }
+      }
+
+      async function refreshCreatorAiSocial(aiId, card, like, save) {
+        const { client, user } = await getCreatorSocialClient();
+
+        const [likeResult, saveResult, countResult] = await Promise.all([
+          client.from("creator_ai_likes").select("ai_id")
+            .eq("ai_id", aiId).eq("user_id", user.id).maybeSingle(),
+          client.from("creator_ai_saves").select("ai_id")
+            .eq("ai_id", aiId).eq("user_id", user.id).maybeSingle(),
+          client.from("creator_ai_likes").select("*", { count: "exact", head: true })
+            .eq("ai_id", aiId)
+        ]);
+
+        if (likeResult.error) throw likeResult.error;
+        if (saveResult.error) throw saveResult.error;
+        if (countResult.error) throw countResult.error;
+
+        like.classList.toggle("liked", !!likeResult.data);
+        like.setAttribute("aria-pressed", String(!!likeResult.data));
+        like.title = "Like" + (countResult.count ? " · " + countResult.count : "");
+        like.setAttribute("aria-label", like.title);
+
+        card.dataset.saved = String(!!saveResult.data);
+        save.classList.toggle("saved", !!saveResult.data);
+        save.setAttribute("aria-pressed", String(!!saveResult.data));
+        save.setAttribute("aria-label", saveResult.data ? "Saved" : "Save");
+      }
+
+
+      async function showCreatorAiComments(client, user, aiId, aiName) {
+        let modal = document.querySelector(".creator-ai-comments-modal");
+        if (!modal) {
+          modal = document.createElement("div");
+          modal.className = "creator-ai-comments-modal";
+          modal.innerHTML = `
+            <section class="creator-ai-comments-box" role="dialog" aria-modal="true" aria-label="AI comments">
+              <header class="creator-ai-comments-head">
+                <strong class="creator-ai-comments-title"></strong>
+                <button type="button" class="creator-ai-comments-close" aria-label="Close comments">✕</button>
+              </header>
+              <div class="creator-ai-comments-list"></div>
+              <form class="creator-ai-comment-compose">
+                <input maxlength="2000" placeholder="Write a comment..." aria-label="Write a comment" required>
+                <button type="submit">Post</button>
+              </form>
+            </section>`;
+          document.body.appendChild(modal);
+          modal.addEventListener("click", event => {
+            if (event.target === modal) modal.classList.remove("open");
+          });
+          modal.querySelector(".creator-ai-comments-close").addEventListener("click", () => {
+            modal.classList.remove("open");
+          });
+        }
+
+        modal.querySelector(".creator-ai-comments-title").textContent = "Comments · " + aiName;
+        const list = modal.querySelector(".creator-ai-comments-list");
+        const form = modal.querySelector(".creator-ai-comment-compose");
+        const input = form.querySelector("input");
+        const submit = form.querySelector("button");
+        modal.classList.add("open");
+        input.value = "";
+        list.textContent = "Loading comments...";
+
+        async function loadComments() {
+          const { data, error } = await client
+            .from("creator_ai_comments")
+            .select("id,user_id,body,created_at")
+            .eq("ai_id", aiId)
+            .order("created_at", { ascending: true })
+            .limit(100);
+          if (error) throw error;
+
+          const comments = data || [];
+          const ids = [...new Set(comments.map(item => item.user_id).filter(Boolean))];
+          let profiles = [];
+          if (ids.length) {
+            const result = await client.from("profiles")
+              .select("user_id,username,display_name,avatar_url")
+              .in("user_id", ids);
+            if (result.error) throw result.error;
+            profiles = result.data || [];
+          }
+
+          const profileMap = new Map(profiles.map(profile => [String(profile.user_id), profile]));
+          list.replaceChildren();
+
+          if (!comments.length) {
+            const empty = document.createElement("p");
+            empty.textContent = "Be the first to comment.";
+            empty.style.textAlign = "center";
+            empty.style.color = "var(--feed-muted,#888)";
+            list.appendChild(empty);
+            return;
+          }
+
+          comments.forEach(item => {
+            const profile = profileMap.get(String(item.user_id)) || {};
+            const displayName = profile.username
+              ? "@" + profile.username
+              : profile.display_name || "OUR SEARCH User";
+
+            const row = document.createElement("article");
+            row.className = "creator-ai-comment-item";
+
+            let avatar;
+            if (/^https?:\/\//i.test(String(profile.avatar_url || ""))) {
+              avatar = document.createElement("img");
+              avatar.src = profile.avatar_url;
+              avatar.alt = "";
+              avatar.className = "creator-ai-comment-avatar";
+              avatar.onerror = () => {
+                const fallback = document.createElement("span");
+                fallback.className = "creator-ai-comment-avatar";
+                fallback.textContent = displayName.charAt(0).toUpperCase();
+                avatar.replaceWith(fallback);
+              };
+            } else {
+              avatar = document.createElement("span");
+              avatar.className = "creator-ai-comment-avatar";
+              avatar.textContent = displayName.charAt(0).toUpperCase();
+            }
+
+            const content = document.createElement("div");
+            content.className = "creator-ai-comment-content";
+            const author = document.createElement("strong");
+            author.textContent = displayName;
+            const body = document.createElement("p");
+            body.textContent = item.body;
+            const time = document.createElement("span");
+            time.className = "creator-ai-comment-time";
+            time.textContent = new Date(item.created_at).toLocaleString();
+            content.append(author, body, time);
+            row.append(avatar, content);
+            list.appendChild(row);
+          });
+
+          list.scrollTop = list.scrollHeight;
+        }
+
+        try {
+          await loadComments();
+        } catch (error) {
+          console.warn("Could not load AI comments:", error);
+          list.textContent = "Comments could not be loaded. Please try again.";
+        }
+
+        form.onsubmit = async event => {
+          event.preventDefault();
+          const body = input.value.trim();
+          if (!body || submit.disabled) return;
+
+          submit.disabled = true;
+          submit.textContent = "Posting...";
+          try {
+            const { error } = await client.from("creator_ai_comments").insert({
+              ai_id: aiId,
+              user_id: user.id,
+              body
+            });
+            if (error) throw error;
+            input.value = "";
+            await loadComments();
+          } catch (error) {
+            console.warn("Could not publish AI comment:", error);
+            alert(error.message || "Could not publish your comment.");
+          } finally {
+            submit.disabled = false;
+            submit.textContent = "Post";
+          }
+        };
+      }
+
       async function loadCreatorAIs() {
         if (!feed) return;
 
@@ -1212,6 +1515,49 @@
             card.className = "ai-card ai-store-card";
             card.dataset.saved = "false";
             card.dataset.creatorAiId = id;
+
+            const creator = ai.creator || {};
+            const creatorHeader = document.createElement("div");
+            creatorHeader.className = "creator-feed-header";
+
+            const creatorAvatar = document.createElement("img");
+            creatorAvatar.className = "creator-feed-avatar";
+            creatorAvatar.alt = "";
+            creatorAvatar.loading = "lazy";
+
+            const creatorName = String(
+              creator.username || creator.display_name || "OUR SEARCH Creator"
+            );
+            const initial = creatorName.trim().charAt(0).toUpperCase() || "C";
+
+            if (/^https?:\/\//i.test(String(creator.avatar_url || ""))) {
+              creatorAvatar.src = String(creator.avatar_url);
+              creatorAvatar.onerror = () => {
+                const fallback = document.createElement("span");
+                fallback.className = "creator-feed-avatar creator-feed-avatar-fallback";
+                fallback.textContent = initial;
+                creatorAvatar.replaceWith(fallback);
+              };
+            } else {
+              creatorAvatar.classList.add("creator-feed-avatar-fallback");
+              creatorAvatar.textContent = initial;
+            }
+
+            const creatorIdentity = document.createElement("span");
+            creatorIdentity.className = "creator-feed-identity";
+
+            const creatorUsername = document.createElement("strong");
+            creatorUsername.className = "creator-feed-username";
+            creatorUsername.textContent = creator.username
+              ? "@" + creator.username
+              : creator.display_name || "OUR SEARCH Creator";
+
+            const creatorLabel = document.createElement("span");
+            creatorLabel.className = "creator-feed-label";
+            creatorLabel.textContent = "Published an AI";
+
+            creatorIdentity.append(creatorUsername, creatorLabel);
+            creatorHeader.append(creatorAvatar, creatorIdentity);
 
             const main = document.createElement("button");
             main.type = "button";
@@ -1262,16 +1608,104 @@
             const actions = document.createElement("div");
             actions.className = "store-actions";
 
-            const save = document.createElement("button");
-            save.type = "button";
-            save.className = "save-button";
-            save.textContent = "♡ Save";
-            save.addEventListener("click", () => {
-              const saved = card.dataset.saved === "true";
-              card.dataset.saved = String(!saved);
-              save.classList.toggle("saved", !saved);
-              save.textContent = saved ? "♡ Save" : "♥ Saved";
-              updateFeed();
+            const socialActions = document.createElement("div");
+            socialActions.className = "creator-feed-actions";
+
+            const makeSocialButton = (label, svg, className = "") => {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.className = "creator-feed-action " + className;
+              button.setAttribute("aria-label", label);
+              button.title = label;
+              button.innerHTML = svg;
+              return button;
+            };
+
+            const like = makeSocialButton("Like", '<svg viewBox="0 0 24 24"><path d="M20.8 8.8c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11a4.7 4.7 0 0 1 8.8-2.2 4.7 4.7 0 0 1 8.8 2.2Z"/></svg>');
+            like.addEventListener("click", async () => {
+              like.disabled = true;
+              try {
+                const { client, user } = await getCreatorSocialClient();
+                const { data: existing, error: lookupError } = await client
+                  .from("creator_ai_likes").select("ai_id")
+                  .eq("ai_id", id).eq("user_id", user.id).maybeSingle();
+                if (lookupError) throw lookupError;
+
+                const result = existing
+                  ? await client.from("creator_ai_likes").delete()
+                      .eq("ai_id", id).eq("user_id", user.id)
+                  : await client.from("creator_ai_likes").insert({
+                      ai_id: id, user_id: user.id
+                    });
+                if (result.error) throw result.error;
+                await refreshCreatorAiSocial(id, card, like, save);
+              } catch (error) {
+                console.warn("AI like failed:", error);
+                alert(error.message || "Could not update your like. Please try again.");
+              } finally {
+                like.disabled = false;
+              }
+            });
+
+            const comment = makeSocialButton("Comment", '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9.2 9.2 0 0 1-4-.9L3 21l1.5-4.7a8.2 8.2 0 1 1 16.5-4.8Z"/></svg>');
+            comment.addEventListener("click", async () => {
+              try {
+                const { client, user } = await getCreatorSocialClient();
+                await showCreatorAiComments(client, user, id, String(ai.name));
+              } catch (error) {
+                console.warn("AI comments unavailable:", error);
+                alert(error.message || "Could not open comments.");
+              }
+            });
+
+            const share = makeSocialButton("Share", '<svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>');
+            share.addEventListener("click", async () => {
+              const shareData = {
+                title: String(ai.name),
+                text: String(ai.description || "Discover this AI on OUR SEARCH."),
+                url: new URL("/chat.html?ai=" + encodeURIComponent(id) + "&name=" + encodeURIComponent(String(ai.name)) + "&type=creator", location.origin).href
+              };
+              try {
+                if (navigator.share) await navigator.share(shareData);
+                else if (navigator.clipboard?.writeText) {
+                  await navigator.clipboard.writeText(shareData.url);
+                  share.setAttribute("aria-label", "Link copied");
+                }
+              } catch (error) {
+                if (error.name !== "AbortError") console.warn("AI share failed:", error);
+              }
+            });
+
+            const save = makeSocialButton("Save", '<svg viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z"/></svg>');
+            save.addEventListener("click", async () => {
+              save.disabled = true;
+              try {
+                const { client, user } = await getCreatorSocialClient();
+                const { data: existing, error: lookupError } = await client
+                  .from("creator_ai_saves").select("ai_id")
+                  .eq("ai_id", id).eq("user_id", user.id).maybeSingle();
+                if (lookupError) throw lookupError;
+
+                const result = existing
+                  ? await client.from("creator_ai_saves").delete()
+                      .eq("ai_id", id).eq("user_id", user.id)
+                  : await client.from("creator_ai_saves").insert({
+                      ai_id: id, user_id: user.id
+                    });
+                if (result.error) throw result.error;
+                await refreshCreatorAiSocial(id, card, like, save);
+                updateFeed();
+              } catch (error) {
+                console.warn("AI save failed:", error);
+                alert(error.message || "Could not update your saved AIs. Please try again.");
+              } finally {
+                save.disabled = false;
+              }
+            });
+
+            socialActions.append(like, comment, share, save);
+            refreshCreatorAiSocial(id, card, like, save).catch(error => {
+              console.warn("Could not load AI engagement state:", error);
             });
 
             const use = document.createElement("button");
@@ -1280,8 +1714,8 @@
             use.textContent = "Use AI";
             use.addEventListener("click", openAI);
 
-            actions.append(save, use);
-            card.append(main, description, meta, actions);
+            actions.append(use);
+            card.append(creatorHeader, main, description, meta, socialActions, actions);
             feed.appendChild(card);
             cards.push(card);
           });

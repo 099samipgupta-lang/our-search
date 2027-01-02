@@ -733,7 +733,7 @@ def handle_list_my_creator_ais(handler):
 
 
 def handle_list_published_creator_ais(handler):
-    """Return safe public details for published creator AIs."""
+    """Return safe public details for published creator AIs and their owners."""
     try:
         rows = _creator_db_get(
             "ai_submissions",
@@ -746,13 +746,48 @@ def handle_list_published_creator_ais(handler):
             },
         )
 
+        creator_ids = sorted({
+            str(row.get("creator_id", "")).strip()
+            for row in rows
+            if isinstance(row, dict) and row.get("creator_id")
+        })
+
+        profiles_by_id = {}
+        if creator_ids:
+            try:
+                profiles = _creator_db_get(
+                    "profiles",
+                    {
+                        "select": "user_id,username,display_name,avatar_url",
+                        "user_id": "in.(" + ",".join(creator_ids) + ")",
+                        "limit": "100",
+                    },
+                )
+                profiles_by_id = {
+                    str(profile.get("user_id")): profile
+                    for profile in profiles
+                    if isinstance(profile, dict) and profile.get("user_id")
+                }
+            except Exception:
+                profiles_by_id = {}
+
         public_ais = []
         for row in rows:
             if not isinstance(row, dict):
                 continue
+
+            creator_id = str(row.get("creator_id", ""))
+            profile = profiles_by_id.get(creator_id, {})
+
             public_ais.append({
                 "id": str(row.get("id", "")),
-                "creator_id": str(row.get("creator_id", "")),
+                "creator_id": creator_id,
+                "creator": {
+                    "user_id": creator_id,
+                    "username": str(profile.get("username") or ""),
+                    "display_name": str(profile.get("display_name") or ""),
+                    "avatar_url": str(profile.get("avatar_url") or ""),
+                },
                 "name": str(row.get("name", "")),
                 "description": str(row.get("description", "")),
                 "category": str(row.get("category", "")),
