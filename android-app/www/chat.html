@@ -75,6 +75,21 @@ h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}
 .receipt-tick.delivered path{stroke:#718096}
 .receipt-tick.read path{stroke:#1688ed}
 
+
+.edit-message-overlay{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:22px}
+.edit-message-dialog{width:100%;max-width:440px;background:#142238;border:1px solid #30435c;border-radius:22px;padding:22px;box-shadow:0 22px 65px #0009;animation:editDialogIn .18s ease-out}
+@keyframes editDialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.edit-message-heading{font-size:20px;font-weight:800;letter-spacing:-.4px;margin:0 0 7px}
+.edit-message-subtitle{font-size:13px;color:#9eabc0;margin:0 0 17px}
+.edit-message-textarea{display:block;width:100%;min-height:145px;max-height:40vh;resize:vertical;padding:15px;background:#0b1728;border:1px solid #354b65;border-radius:15px;color:#f4f8ff;font:inherit;font-size:16px;line-height:1.55;outline:none}
+.edit-message-textarea:focus{border-color:#25d366;box-shadow:0 0 0 3px #25d36620}
+.edit-message-footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:19px}
+.edit-message-footer button{min-width:100px;padding:11px 18px;border-radius:12px;font-weight:750;font-size:14px}
+.edit-message-cancel{background:transparent;border:1px solid #354b65;color:#dce6f4}
+.edit-message-save{background:#25d366;border:1px solid #25d366;color:#06210f}
+.edit-message-save:disabled{opacity:.55}
+@media(max-width:480px){.edit-message-overlay{align-items:center;padding:18px}.edit-message-dialog{padding:20px;border-radius:20px}}
+
 .composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .composer input{min-width:0;flex:1;border-radius:24px;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:12px 15px}
 .send{border:0;border-radius:50%;width:46px;background:var(--cyan);color:#07111f;font-weight:900;font-size:19px}
@@ -180,6 +195,17 @@ nav a{position:relative}
   <div id="messageDeleteMenu" class="message-delete-menu hidden">
     <button id="deleteForMe">Delete for me</button>
     <button id="deleteForEveryone">Delete for everyone</button>
+  </div>
+  <div id="editMessageOverlay" class="edit-message-overlay hidden">
+    <section class="edit-message-dialog" role="dialog" aria-modal="true" aria-labelledby="editMessageHeading">
+      <h2 id="editMessageHeading" class="edit-message-heading">Edit message</h2>
+      <p class="edit-message-subtitle">Make changes to your message</p>
+      <textarea id="editMessageText" class="edit-message-textarea" maxlength="5000" aria-label="Edit message text"></textarea>
+      <div class="edit-message-footer">
+        <button type="button" id="cancelEditMessage" class="edit-message-cancel">Cancel</button>
+        <button type="button" id="saveEditMessage" class="edit-message-save">✓ Save</button>
+      </div>
+    </section>
   </div>
   <div class="convo-messages" id="messages"></div>
   <form class="composer" id="composer">
@@ -694,13 +720,48 @@ async function copySelectedMessage(){
 
 $('copySelectedMessage').addEventListener('click',copySelectedMessage);
 
-$('editSelectedMessage').addEventListener('click',async()=>{
+function closeEditMessageDialog(){
+ $('editMessageOverlay').classList.add('hidden');
+ $('editMessageText').value='';
+}
+
+$('editSelectedMessage').addEventListener('click',()=>{
  if(!selectedMessage||!activeChat||activeChat.type!=='person')return;
- const edited=prompt('Edit message',selectedMessage.body);
- if(edited===null)return;
- const body=edited.trim();
- if(!body){alert('Message cannot be empty.');return;}
- if(body.length>5000){alert('Message is too long.');return;}
+ $('editMessageText').value=selectedMessage.body;
+ $('editMessageOverlay').classList.remove('hidden');
+ $('messageDeleteMenu').classList.add('hidden');
+ const editor=$('editMessageText');
+ editor.focus();
+ editor.setSelectionRange(editor.value.length,editor.value.length);
+});
+
+$('cancelEditMessage').addEventListener('click',closeEditMessageDialog);
+
+$('editMessageOverlay').addEventListener('click',event=>{
+ if(event.target===$('editMessageOverlay'))closeEditMessageDialog();
+});
+
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!$('editMessageOverlay').classList.contains('hidden')){
+  closeEditMessageDialog();
+ }
+});
+
+$('saveEditMessage').addEventListener('click',async()=>{
+ if(!selectedMessage||!activeChat||activeChat.type!=='person')return;
+ const body=$('editMessageText').value.trim();
+ if(!body){
+  $('editMessageText').focus();
+  alert('Message cannot be empty.');
+  return;
+ }
+ if(body.length>5000){
+  alert('Message is too long.');
+  return;
+ }
+ const saveButton=$('saveEditMessage');
+ saveButton.disabled=true;
+ saveButton.textContent='Saving...';
  try{
   const {error}=await chatSupabase.from('messages')
    .update({body})
@@ -708,10 +769,14 @@ $('editSelectedMessage').addEventListener('click',async()=>{
    .eq('sender_id',activeChat.currentUserId);
   if(error)throw error;
   const conversationId=activeChat.conversationId;
+  closeEditMessageDialog();
   clearMessageSelection();
   await loadDirectMessages(conversationId);
  }catch(error){
   alert('Could not edit message: '+error.message);
+ }finally{
+  saveButton.disabled=false;
+  saveButton.textContent='✓ Save';
  }
 });
 
