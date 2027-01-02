@@ -28,6 +28,15 @@
     .profile-action{flex:1;min-height:44px;border:0;border-radius:10px;background:var(--accent,#3978e8);color:white;font:inherit;font-weight:700;cursor:pointer}
     .profile-action.secondary{background:var(--surface,var(--line));color:var(--text);border:1px solid var(--line)}
     .profile-action.following{background:transparent;color:var(--text);border:0}
+    .profile-action.following::after{content:"⌄";display:inline-block;margin-left:7px;font-size:17px}
+    .follow-menu-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.48);display:flex;align-items:flex-end}
+    .follow-menu-backdrop[hidden]{display:none}
+    .follow-menu-sheet{width:100%;background:#fff;color:#171717;border-radius:28px 28px 0 0;padding:12px 0 30px;box-shadow:0 -4px 24px rgba(0,0,0,.12)}
+    .follow-menu-handle{width:46px;height:4px;border-radius:5px;background:#777;margin:0 auto 27px}
+    .follow-menu-username{text-align:center;font-size:20px;font-weight:700;padding:0 20px 22px;border-bottom:1px solid #eee}
+    .follow-menu-option{width:100%;min-height:76px;padding:0 29px;border:0;background:transparent;color:#171717;display:flex;align-items:center;justify-content:space-between;text-align:left;font:inherit;font-size:17px}
+    .follow-menu-option-icon{font-size:27px;line-height:1}
+    .follow-menu-option:active{background:#f5f5f5}
     .profile-notice{padding:0 20px;color:var(--muted);font-size:12px;min-height:18px}
     .profile-highlights{padding:14px 18px 22px}
     .profile-subheading{font-size:15px;font-weight:700;margin-bottom:14px}
@@ -97,6 +106,27 @@
         </section>
       </div>
     </section>
+    <div id="followMenu" class="follow-menu-backdrop" hidden>
+      <section class="follow-menu-sheet" role="dialog" aria-modal="true" aria-label="Following options">
+        <div class="follow-menu-handle"></div>
+        <div id="followMenuUsername" class="follow-menu-username"></div>
+        <button class="follow-menu-option" type="button">
+          <span>Add to Close Friends list</span><span class="follow-menu-option-icon">✪</span>
+        </button>
+        <button class="follow-menu-option" type="button">
+          <span>Add to favorites</span><span class="follow-menu-option-icon">☆</span>
+        </button>
+        <button class="follow-menu-option" type="button">
+          <span>Mute</span><span class="follow-menu-option-icon">›</span>
+        </button>
+        <button class="follow-menu-option" type="button">
+          <span>Restrict</span><span class="follow-menu-option-icon">›</span>
+        </button>
+        <button id="menuUnfollowButton" class="follow-menu-option" type="button">
+          <span>Unfollow</span>
+        </button>
+      </section>
+    </div>
   </main>
 
   <script type="module">
@@ -163,6 +193,22 @@
 
       $('messageButton').disabled =
         !currentUserId || currentUserId === userId;
+    }
+
+    function closeFollowMenu() {
+      $('followMenu').hidden = true;
+    }
+
+    function openFollowMenu() {
+      $('followMenu').hidden = false;
+    }
+
+    async function handleFollowButton() {
+      if (isFollowing) {
+        openFollowMenu();
+      } else {
+        await toggleFollow();
+      }
     }
 
     async function toggleFollow() {
@@ -307,6 +353,7 @@
       const person = result.data;
       const name = person.display_name || person.username || 'OUR SEARCH user';
 
+      $('followMenuUsername').textContent = person.username || name;
       $('profileName').textContent = name;
       $('profileUsername').textContent = '@' + (person.username || '');
       $('profileBioName').textContent = person.display_name || '';
@@ -319,7 +366,14 @@
       $('profileContent').hidden = false;
     }
 
-    $('followButton').addEventListener('click', toggleFollow);
+    $('followButton').addEventListener('click', handleFollowButton);
+    $('followMenu').addEventListener('click', event => {
+      if (event.target === $('followMenu')) closeFollowMenu();
+    });
+    $('menuUnfollowButton').addEventListener('click', async () => {
+      closeFollowMenu();
+      await toggleFollow();
+    });
     $('messageButton').addEventListener('click', () => {
       $('profileNotice').textContent = 'Direct messaging is not connected yet.';
     });
