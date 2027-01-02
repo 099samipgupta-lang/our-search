@@ -113,7 +113,7 @@ nav a{position:relative}
 </main>
 <nav aria-label="Main navigation">
   <a href="/home1.html"><span>✦</span><span>Home 1</span></a>
-  <a href="/chat.html" class="active" aria-current="page"><span>☏</span><span>Chat</span><span id="chatUnreadDot" class="nav-notification-dot" hidden aria-label="Unread messages"></span></a>
+  <a href="/chat.html" class="active" aria-current="page"><span>☏</span><span>Chat</span><span id="chatUnreadDot" class="nav-notification-dot" data-chat-unread-dot hidden aria-label="Unread messages"></span></a>
   <a href="/home1.html#storiesRow"><span>＋</span><span>Create</span></a>
   <a href="/profile.html"><span>♙</span><span>Profile</span></a>
   <a href="/"><span>⌕</span><span>Home 2</span></a>
@@ -650,5 +650,6 @@ try{
 }catch(e){console.warn('Profile search unavailable until configured.',e);}
 </script>
 <script src="/account-manager.js"></script>
+<script src="/chat-notifications.js"></script>
 </body>
 </html>
