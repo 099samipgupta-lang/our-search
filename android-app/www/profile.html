@@ -533,11 +533,37 @@ async function loadProfileAIs(user) {
   }
 }
 
+async function loadProfileSocialCounts(user) {
+  const followerCount = document.getElementById('followerCount');
+  const followingCount = document.getElementById('followingCount');
+
+  const [followersResult, followingResult] = await Promise.all([
+    supabase.from('follows')
+      .select('*', { count: 'exact', head: true })
+      .eq('following_id', user.id),
+    supabase.from('follows')
+      .select('*', { count: 'exact', head: true })
+      .eq('follower_id', user.id)
+  ]);
+
+  if (followersResult.error) throw followersResult.error;
+  if (followingResult.error) throw followingResult.error;
+
+  followerCount.textContent = String(followersResult.count ?? 0);
+  followingCount.textContent = String(followingResult.count ?? 0);
+}
+
 async function loadProfile(user) {
   currentUser = user;
   pendingAvatarUrl = '';
   showSignedIn();
   await loadProfileAIs(user);
+
+  try {
+    await loadProfileSocialCounts(user);
+  } catch (error) {
+    console.error('Could not load profile social counts:', error);
+  }
 
   document.getElementById('userId').textContent = user.id;
   document.getElementById('emailText').textContent = user.user_metadata?.our_search_visible_email || user.email || '';
