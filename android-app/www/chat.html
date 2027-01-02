@@ -376,6 +376,7 @@ async function loadUnreadCounts(){
  const list=conversations||[];
  const counts={};
  const activity={};
+ const latestMessages={};
 
  if(list.length){
   const ids=list.map(c=>c.id);
