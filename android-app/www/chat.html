@@ -66,15 +66,17 @@ nav a{flex:1;text-align:center;text-decoration:none;color:var(--muted);font-size
 nav a span:first-child{font-size:21px}nav a.active{color:var(--cyan)}
 @media(min-width:600px){main{padding-top:30px}.item{padding:15px}}
 
+nav a{position:relative}
 .nav-notification-dot{
  position:absolute;
- top:7px;
- right:12px;
- width:9px;
- height:9px;
+ top:4px;
+ left:calc(50% + 8px);
+ width:10px;
+ height:10px;
  border-radius:50%;
  background:#e53935;
- border:2px solid var(--surface,#fff);
+ border:2px solid #0a1728;
+ pointer-events:none;
 }
 .unread-count{font-weight:800;color:var(--text,#111);}
 \n</style>
@@ -100,7 +102,7 @@ nav a span:first-child{font-size:21px}nav a.active{color:var(--cyan)}
     <div id="peopleList" class="list">
       <div class="empty"><strong>Find your people</strong>Search by username or display name to discover profiles.</div>
     </div>
-    <div class="notice">People search uses public OUR SEARCH profiles. Private messaging will become available when secure message storage is connected.</div>
+
   </section>
   <section id="aiPanel" class="hidden">
     <div class="section-title">Your AI conversations</div>
@@ -337,6 +339,8 @@ async function loadUnreadCounts(){
 
  const list=conversations||[];
  const counts={};
+ const activity={};
+
  if(list.length){
   const ids=list.map(c=>c.id);
   const {data:reads,error:readError}=await chatSupabase
@@ -348,32 +352,61 @@ async function loadUnreadCounts(){
   const readMap=new Map((reads||[]).map(r=>[r.conversation_id,new Date(r.last_read_at).getTime()]));
   const {data:messages,error:messageError}=await chatSupabase
    .from('messages')
-   .select('conversation_id,created_at')
+   .select('conversation_id,sender_id,created_at')
    .in('conversation_id',ids)
-   .neq('sender_id',user.id);
+   .order('created_at',{ascending:true});
   if(messageError)throw messageError;
 
-  const byConversation={};
+  const conversationMap=new Map(list.map(c=>[c.id,c]));
   for(const message of messages||[]){
-   const readAt=readMap.get(message.conversation_id)||0;
-   if(new Date(message.created_at).getTime()>readAt){
-    byConversation[message.conversation_id]=(byConversation[message.conversation_id]||0)+1;
-   }
-  }
+   const conversation=conversationMap.get(message.conversation_id);
+   if(!conversation)continue;
 
-  for(const conversation of list){
    const otherId=String(conversation.participant_one)===String(user.id)
     ?conversation.participant_two:conversation.participant_one;
-   const count=byConversation[conversation.id]||0;
-   if(count)counts[String(otherId)]=count;
+   const otherKey=String(otherId);
+   const timestamp=new Date(message.created_at).getTime();
+
+   activity[otherKey]=Math.max(activity[otherKey]||0,timestamp);
+
+   if(String(message.sender_id)!==String(user.id)){
+    const readAt=readMap.get(message.conversation_id)||0;
+    if(timestamp>readAt)counts[otherKey]=(counts[otherKey]||0)+1;
+   }
   }
  }
 
  unreadCounts=counts;
+ profiles.sort((a,b)=>(activity[String(b.user_id)]||0)-(activity[String(a.user_id)]||0));
+
  const total=Object.values(counts).reduce((sum,n)=>sum+n,0);
  const dot=$('chatUnreadDot');
  if(dot)dot.hidden=total===0;
  if($('peopleList'))renderPeople();
+}
+
+let unreadRealtimeChannel=null;
+
+function startUnreadRealtime(userId){
+ if(!chatSupabase||unreadRealtimeChannel)return;
+
+ unreadRealtimeChannel=chatSupabase
+  .channel('our-search-unread-'+userId)
+  .on('postgres_changes',{
+   event:'INSERT',
+   schema:'public',
+   table:'messages'
+  },payload=>{
+   const message=payload.new;
+   if(!message)return;
+
+   loadUnreadCounts().catch(error=>console.warn('Realtime unread refresh failed:',error));
+
+   if(activeChat?.type==='person'&&activeChat.conversationId===message.conversation_id){
+    loadDirectMessages(message.conversation_id).catch(error=>console.warn('Realtime message refresh failed:',error));
+   }
+  })
+  .subscribe();
 }
 
 function stopDirectPolling(){
@@ -501,6 +534,7 @@ $('composer').addEventListener('submit',async e=>{
    if(error)throw error;
    input.value='';
    await loadDirectMessages(chat.conversationId);
+   await loadUnreadCounts();
   }catch(error){
    $('messages').innerHTML+=`<div class="bubble">Message not sent: ${safe(error.message)}</div>`;
    $('messages').scrollTop=$('messages').scrollHeight;
@@ -607,9 +641,8 @@ try{
    const {data}=await chatSupabase.from('profiles').select('user_id,username,display_name,avatar_url').limit(100);
    profiles=data||[];renderPeople();
    await loadUnreadCounts().catch(error=>console.warn('Unread messages unavailable:',error));
-   if(!unreadPollTimer)unreadPollTimer=setInterval(()=>{
-    loadUnreadCounts().catch(error=>console.warn('Unread refresh failed:',error));
-   },2500);
+   const {data:sessionData}=await chatSupabase.auth.getUser();
+   if(sessionData?.user)startUnreadRealtime(sessionData.user.id);
    const personId=params.get('user_id');
    if(personId)await openPerson(personId);
   }
