@@ -27,6 +27,7 @@
     .profile-actions{display:flex;gap:10px;padding:12px 20px 18px}
     .profile-action{flex:1;min-height:44px;border:0;border-radius:10px;background:var(--accent,#3978e8);color:white;font:inherit;font-weight:700;cursor:pointer}
     .profile-action.secondary{background:var(--surface,var(--line));color:var(--text);border:1px solid var(--line)}
+    .profile-action.following{background:transparent;color:var(--text);border:0}
     .profile-notice{padding:0 20px;color:var(--muted);font-size:12px;min-height:18px}
     .profile-highlights{padding:14px 18px 22px}
     .profile-subheading{font-size:15px;font-weight:700;margin-bottom:14px}
@@ -156,6 +157,7 @@
       }
 
       $('followButton').textContent = isFollowing ? 'Following' : 'Follow';
+      $('followButton').classList.toggle('following', isFollowing);
       $('followButton').disabled =
         !currentUserId || currentUserId === userId;
 
