@@ -1213,6 +1213,37 @@
       }
     }
 
+
+      /* OUR SEARCH VISIBLE CREATOR AI ENGAGEMENT COUNTS */
+      .ai-store-card .creator-feed-actions {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: center;
+        gap: 4px;
+      }
+      .ai-store-card .creator-feed-action {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-width: 0;
+        width: 100%;
+        margin: 0 !important;
+        padding: 7px 2px;
+      }
+      .ai-store-card .creator-feed-action-label {
+        font-size: 11px;
+        line-height: 1.2;
+        font-weight: 600;
+      }
+      .ai-store-card .creator-feed-count {
+        font-size: 12px;
+        line-height: 1.2;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+        color: var(--feed-text, #252525);
+      }
 </style>
 
 <link rel="stylesheet" href="/theme.css">
@@ -1588,6 +1619,13 @@
         }
       }
 
+      function formatCreatorAiCount(value) {
+        const n = Number(value) || 0;
+        if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1).replace(/\\.0$/, "") + "m";
+        if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\\.0$/, "") + "k";
+        return String(n);
+      }
+
       async function refreshCreatorAiSocial(aiId, card, like, save) {
         const { client, user } = await getCreatorSocialClient();
 
@@ -1596,27 +1634,33 @@
             .eq("ai_id", aiId).eq("user_id", user.id).maybeSingle(),
           client.from("creator_ai_saves").select("ai_id")
             .eq("ai_id", aiId).eq("user_id", user.id).maybeSingle(),
-          client.from("creator_ai_likes").select("*", { count: "exact", head: true })
-            .eq("ai_id", aiId)
+          client.rpc("get_creator_ai_engagement_counts", { p_ai_id: aiId })
         ]);
 
         if (likeResult.error) throw likeResult.error;
         if (saveResult.error) throw saveResult.error;
         if (countResult.error) throw countResult.error;
 
+        const totals = Array.isArray(countResult.data) ? countResult.data[0] : countResult.data;
+        if (!totals) throw new Error("Creator AI engagement counts were not returned.");
+
         like.classList.toggle("liked", !!likeResult.data);
         like.setAttribute("aria-pressed", String(!!likeResult.data));
-        like.title = "Like" + (countResult.count ? " · " + countResult.count : "");
-        like.setAttribute("aria-label", like.title);
+        like.setAttribute("aria-label", "Like · " + formatCreatorAiCount(totals.likes));
 
         card.dataset.saved = String(!!saveResult.data);
         save.classList.toggle("saved", !!saveResult.data);
         save.setAttribute("aria-pressed", String(!!saveResult.data));
         save.setAttribute("aria-label", saveResult.data ? "Saved" : "Save");
+
+        ["like", "comment", "share", "save"].forEach(key => {
+          const count = card.querySelector('[data-engagement-count="' + key + '"]');
+          const field = { like: "likes", comment: "comments", share: "shares", save: "saves" }[key];
+          if (count) count.textContent = formatCreatorAiCount(totals[field]);
+        });
       }
 
-
-      async function showCreatorAiComments(client, user, aiId, aiName) {
+      async function showCreatorAiComments(client, user, aiId, aiName, card, like, save) {
         let modal = document.querySelector(".creator-ai-comments-modal");
         if (!modal) {
           modal = document.createElement("div");
@@ -1750,6 +1794,7 @@
             if (error) throw error;
             input.value = "";
             await loadComments();
+            await refreshCreatorAiSocial(aiId, card, like, save);
           } catch (error) {
             console.warn("Could not publish AI comment:", error);
             alert(error.message || "Could not publish your comment.");
@@ -1920,7 +1965,7 @@
             comment.addEventListener("click", async () => {
               try {
                 const { client, user } = await getCreatorSocialClient();
-                await showCreatorAiComments(client, user, id, String(ai.name));
+                await showCreatorAiComments(client, user, id, String(ai.name), card, like, save);
               } catch (error) {
                 console.warn("AI comments unavailable:", error);
                 alert(error.message || "Could not open comments.");
@@ -1935,13 +1980,28 @@
                 url: new URL("/chat.html?ai=" + encodeURIComponent(id) + "&name=" + encodeURIComponent(String(ai.name)) + "&type=creator", location.origin).href
               };
               try {
-                if (navigator.share) await navigator.share(shareData);
-                else if (navigator.clipboard?.writeText) {
+                let shared = false;
+                if (navigator.share) {
+                  await navigator.share(shareData);
+                  shared = true;
+                } else if (navigator.clipboard?.writeText) {
                   await navigator.clipboard.writeText(shareData.url);
                   share.setAttribute("aria-label", "Link copied");
+                  shared = true;
+                }
+
+                if (shared) {
+                  const { client } = await getCreatorSocialClient();
+                  const result = await client.rpc("record_creator_ai_share", {
+                    p_ai_id: id
+                  });
+                  if (result.error) throw result.error;
+                  await refreshCreatorAiSocial(id, card, like, save);
                 }
               } catch (error) {
-                if (error.name !== "AbortError") console.warn("AI share failed:", error);
+                if (error.name !== "AbortError") {
+                  console.warn("AI share failed:", error);
+                }
               }
             });
 
@@ -1972,6 +2032,21 @@
               }
             });
 
+            [
+              [like, "Like", "like"],
+              [comment, "Comments", "comment"],
+              [share, "Share", "share"],
+              [save, "Save", "save"]
+            ].forEach(([button, label, key]) => {
+              const caption = document.createElement("span");
+              caption.className = "creator-feed-action-label";
+              caption.textContent = label;
+              const count = document.createElement("span");
+              count.className = "creator-feed-count";
+              count.dataset.engagementCount = key;
+              count.textContent = "0";
+              button.append(caption, count);
+            });
             socialActions.append(like, comment, share, save);
             refreshCreatorAiSocial(id, card, like, save).catch(error => {
               console.warn("Could not load AI engagement state:", error);
