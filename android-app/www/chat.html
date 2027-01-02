@@ -70,6 +70,24 @@ h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}
 .message-delete-menu{display:flex;flex-direction:column;gap:3px;padding:8px 12px;background:#14243a;border-bottom:1px solid var(--border)}
 .message-delete-menu button{text-align:left;padding:11px 14px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:14px}
 .message-delete-menu button:active{background:#263b54}
+
+.pinned-message-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#14243a;border-bottom:1px solid var(--border)}
+.pinned-message-content{display:flex;align-items:center;gap:11px;flex:1;min-width:0;text-align:left;padding:5px;border:0;background:transparent;color:var(--text)}
+.pinned-message-icon{font-size:19px}
+.pinned-message-details{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pinned-message-details strong{font-size:12px;color:#25d366}
+.pinned-message-details span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pinned-message-unpin{width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:22px}
+.message-info-preview{padding:13px 15px;margin:12px 0 18px;background:#0b1728;border:1px solid #30435c;border-radius:13px;color:#f4f8ff;line-height:1.5;overflow-wrap:anywhere}
+.message-info-timeline{display:flex;flex-direction:column;gap:17px}
+.message-info-event{display:flex;align-items:flex-start;gap:13px}
+.message-info-symbol{width:28px;height:28px;flex:0 0 28px;border-radius:50%;display:grid;place-items:center;background:#20364b;color:#25d366;font-weight:800}
+.message-info-event strong{display:block;font-size:14px;color:#f4f8ff}
+.message-info-event span{display:block;margin-top:4px;font-size:12px;color:#9eabc0;line-height:1.5}
+.pin-duration-options{display:flex;flex-direction:column;gap:8px}
+.pin-duration-options button{width:100%;padding:13px 15px;text-align:left;border:1px solid #354b65;border-radius:12px;background:#0b1728;color:#f4f8ff;font-size:15px;font-weight:650}
+.pin-duration-options button:active{border-color:#25d366;background:#18352b}
+
 .receipt-tick{width:17px;height:12px;display:block;overflow:visible}
 .receipt-tick path{fill:none;stroke:#718096;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .receipt-tick.delivered path{stroke:#718096}
@@ -182,6 +200,16 @@ nav a{position:relative}
     <div class="avatar" id="convoAvatar">✦</div>
     <div class="details"><div class="name" id="convoName">AI chat</div><div class="handle" id="convoType">OUR SEARCH</div></div>
   </div>
+  <div id="pinnedMessageBar" class="pinned-message-bar hidden">
+    <button type="button" id="openPinnedMessage" class="pinned-message-content">
+      <span class="pinned-message-icon">📌</span>
+      <span class="pinned-message-details">
+        <strong>Pinned message</strong>
+        <span id="pinnedMessagePreview"></span>
+      </span>
+    </button>
+    <button type="button" id="unpinMessage" class="pinned-message-unpin" aria-label="Unpin message" title="Unpin message">×</button>
+  </div>
   <div id="messageSelectionBar" class="message-selection-bar hidden">
     <button id="cancelMessageSelection" aria-label="Cancel selection">×</button>
     <span id="messageSelectionCount" class="message-selection-count">1</span>
@@ -196,6 +224,37 @@ nav a{position:relative}
     <button id="deleteForMe">Delete for me</button>
     <button id="deleteForEveryone">Delete for everyone</button>
   </div>
+  <div id="messageMoreMenu" class="message-delete-menu hidden">
+    <button type="button" id="showMessageInfo">Info</button>
+    <button type="button" id="pinSelectedMessage">Pin</button>
+  </div>
+
+  <div id="messageInfoOverlay" class="edit-message-overlay hidden">
+    <section class="edit-message-dialog message-info-dialog" role="dialog" aria-modal="true" aria-labelledby="messageInfoHeading">
+      <h2 id="messageInfoHeading" class="edit-message-heading">Message info</h2>
+      <div class="message-info-preview" id="messageInfoPreview"></div>
+      <div class="message-info-timeline" id="messageInfoTimeline"></div>
+      <div class="edit-message-footer">
+        <button type="button" id="closeMessageInfo" class="edit-message-cancel">Close</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="pinMessageOverlay" class="edit-message-overlay hidden">
+    <section class="edit-message-dialog" role="dialog" aria-modal="true" aria-labelledby="pinMessageHeading">
+      <h2 id="pinMessageHeading" class="edit-message-heading">Pin message</h2>
+      <p class="edit-message-subtitle">Choose how long this message stays pinned for everyone in this chat.</p>
+      <div class="pin-duration-options">
+        <button type="button" data-pin-duration="24h">24 hours</button>
+        <button type="button" data-pin-duration="7d">7 days</button>
+        <button type="button" data-pin-duration="always">Always</button>
+      </div>
+      <div class="edit-message-footer">
+        <button type="button" id="cancelPinMessage" class="edit-message-cancel">Cancel</button>
+      </div>
+    </section>
+  </div>
+
   <div id="editMessageOverlay" class="edit-message-overlay hidden">
     <section class="edit-message-dialog" role="dialog" aria-modal="true" aria-labelledby="editMessageHeading">
       <h2 id="editMessageHeading" class="edit-message-heading">Edit message</h2>
@@ -417,6 +476,9 @@ let directPollTimer=null;
 let unreadPollTimer=null;
 let selectedMessageId=null;
 let selectedMessage=null;
+let activePinId=null;
+let activePinnedMessageId=null;
+
 let longPressTimer=null;
 let unreadCounts={};
 let lastMessages={};
@@ -527,6 +589,53 @@ function stopDirectPolling(){
  if(directPollTimer){clearInterval(directPollTimer);directPollTimer=null;}
 }
 
+async function loadConversationPin(conversationId){
+ if(!chatSupabase)return;
+
+ const {data,error}=await chatSupabase
+  .from('message_pins')
+  .select('id,message_id,expires_at,pinned_at')
+  .eq('conversation_id',conversationId)
+  .order('pinned_at',{ascending:false});
+
+ if(error)throw error;
+ if(activeChat?.type!=='person'||activeChat.conversationId!==conversationId)return;
+
+ const now=Date.now();
+ const pin=(data||[]).find(item=>
+  !item.expires_at||new Date(item.expires_at).getTime()>now
+ );
+
+ if(!pin){
+  activePinId=null;
+  activePinnedMessageId=null;
+  $('pinnedMessageBar').classList.add('hidden');
+  return;
+ }
+
+ const {data:message,error:messageError}=await chatSupabase
+  .from('messages')
+  .select('id,body,deleted_for_everyone_at')
+  .eq('id',pin.message_id)
+  .eq('conversation_id',conversationId)
+  .maybeSingle();
+
+ if(messageError)throw messageError;
+ if(activeChat?.type!=='person'||activeChat.conversationId!==conversationId)return;
+
+ if(!message||message.deleted_for_everyone_at){
+  activePinId=null;
+  activePinnedMessageId=null;
+  $('pinnedMessageBar').classList.add('hidden');
+  return;
+ }
+
+ activePinId=pin.id;
+ activePinnedMessageId=pin.message_id;
+ $('pinnedMessagePreview').textContent=message.body;
+ $('pinnedMessageBar').classList.remove('hidden');
+}
+
 async function loadDirectMessages(conversationId){
  if(!chatSupabase)return;
  const {data,error}=await chatSupabase
@@ -564,6 +673,7 @@ async function loadDirectMessages(conversationId){
   else clearMessageSelection();
  }
  $('messages').scrollTop=$('messages').scrollHeight;
+ await loadConversationPin(conversationId);
 
  const incoming=(data||[]).filter(m=>String(m.sender_id)!==String(activeChat.currentUserId));
  if(incoming.length){
@@ -658,6 +768,7 @@ function clearMessageSelection(){
  selectedMessage=null;
  $('messageSelectionBar').classList.add('hidden');
  $('messageDeleteMenu').classList.add('hidden');
+ $('messageMoreMenu').classList.add('hidden');
  $('convoHead')?.classList.remove('hidden');
  document.querySelector('.convo-head')?.classList.remove('hidden');
  $('messages').querySelectorAll('.bubble.selected').forEach(el=>el.classList.remove('selected'));
@@ -667,23 +778,31 @@ function selectOwnMessage(element){
  if(activeChat?.type!=='person'||!element)return;
  const messageId=element.dataset.messageId;
  if(!messageId)return;
- const messageElement=element;
+
+ const isOwn=element.classList.contains('outgoing');
  selectedMessageId=messageId;
  selectedMessage={
   id:messageId,
-  body:messageElement.querySelector(':scope > div')?.textContent||''
+  body:element.querySelector(':scope > div')?.textContent||'',
+  isOwn
  };
+
  $('messages').querySelectorAll('.bubble.selected').forEach(el=>el.classList.remove('selected'));
- messageElement.classList.add('selected');
+ element.classList.add('selected');
  $('convoHead')?.classList.add('hidden');
  document.querySelector('.convo-head')?.classList.add('hidden');
  $('messageSelectionBar').classList.remove('hidden');
  $('messageSelectionCount').textContent='1';
  $('messageDeleteMenu').classList.add('hidden');
+ $('messageMoreMenu').classList.add('hidden');
+
+ $('editSelectedMessage').classList.toggle('hidden',!isOwn);
+ $('showMessageInfo').classList.toggle('hidden',!isOwn);
+ $('deleteForEveryone').classList.toggle('hidden',!isOwn);
 }
 
 $('messages').addEventListener('pointerdown',event=>{
- const bubble=event.target.closest('.bubble.outgoing[data-message-id]');
+ const bubble=event.target.closest('.bubble[data-message-id]');
  if(!bubble||bubble.classList.contains('deleted-message'))return;
  clearTimeout(longPressTimer);
  longPressTimer=setTimeout(()=>selectOwnMessage(bubble),500);
@@ -692,7 +811,7 @@ $('messages').addEventListener('pointerdown',event=>{
  $('messages').addEventListener(name,()=>clearTimeout(longPressTimer));
 });
 $('messages').addEventListener('contextmenu',event=>{
- const bubble=event.target.closest('.bubble.outgoing[data-message-id]');
+ const bubble=event.target.closest('.bubble[data-message-id]');
  if(!bubble||bubble.classList.contains('deleted-message'))return;
  event.preventDefault();
  clearTimeout(longPressTimer);
@@ -780,10 +899,165 @@ $('saveEditMessage').addEventListener('click',async()=>{
 
 function showMessageDeleteOptions(){
  if(!selectedMessage)return;
+ $('messageMoreMenu').classList.add('hidden');
  $('messageDeleteMenu').classList.toggle('hidden');
 }
 $('deleteSelectedMessage').addEventListener('click',showMessageDeleteOptions);
-$('moreSelectedMessage').addEventListener('click',showMessageDeleteOptions);
+
+$('moreSelectedMessage').addEventListener('click',()=>{
+ if(!selectedMessage)return;
+ $('messageDeleteMenu').classList.add('hidden');
+ $('messageMoreMenu').classList.toggle('hidden');
+});
+
+function formatMessageDate(value){
+ if(!value)return 'Not yet';
+ return new Date(value).toLocaleString([],{
+  year:'numeric',month:'short',day:'numeric',
+  hour:'numeric',minute:'2-digit',second:'2-digit'
+ });
+}
+
+function elapsedMessageTime(start,end){
+ if(!start||!end)return '—';
+ const seconds=Math.max(0,Math.floor((new Date(end)-new Date(start))/1000));
+ if(seconds<60)return seconds+' seconds';
+ if(seconds<3600){
+  const minutes=Math.floor(seconds/60);
+  const remainder=seconds%60;
+  return minutes+' min'+(remainder?' '+remainder+' sec':'');
+ }
+ if(seconds<86400){
+  const hours=Math.floor(seconds/3600);
+  const minutes=Math.floor((seconds%3600)/60);
+  return hours+' hr'+(minutes?' '+minutes+' min':'');
+ }
+ const days=Math.floor(seconds/86400);
+ const hours=Math.floor((seconds%86400)/3600);
+ return days+' day'+(days===1?'':'s')+(hours?' '+hours+' hr':'');
+}
+
+$('showMessageInfo').addEventListener('click',async()=>{
+ if(!selectedMessage||!selectedMessage.isOwn||!activeChat)return;
+
+ $('messageMoreMenu').classList.add('hidden');
+ $('messageInfoPreview').textContent=selectedMessage.body;
+ $('messageInfoTimeline').textContent='Loading message information…';
+ $('messageInfoOverlay').classList.remove('hidden');
+
+ try{
+  const {data,error}=await chatSupabase.from('messages')
+   .select('created_at,delivered_at,read_at')
+   .eq('id',selectedMessage.id)
+   .eq('conversation_id',activeChat.conversationId)
+   .single();
+  if(error)throw error;
+
+  const sent=data.created_at;
+  const delivered=data.delivered_at;
+  const read=data.read_at;
+
+  $('messageInfoTimeline').innerHTML=`
+   <div class="message-info-event">
+    <div class="message-info-symbol">✓</div>
+    <div><strong>Sent</strong><span>${safe(formatMessageDate(sent))}</span></div>
+   </div>
+   <div class="message-info-event">
+    <div class="message-info-symbol">✓</div>
+    <div><strong>Delivered</strong><span>${delivered?safe(formatMessageDate(delivered))+'<br>'+safe(elapsedMessageTime(sent,delivered))+' after sending':'Not delivered yet'}</span></div>
+   </div>
+   <div class="message-info-event">
+    <div class="message-info-symbol">✓✓</div>
+    <div><strong>Read</strong><span>${read?safe(formatMessageDate(read))+'<br>'+safe(elapsedMessageTime(sent,read))+' after sending':'Not read yet'}</span></div>
+   </div>`;
+ }catch(error){
+  $('messageInfoTimeline').textContent='Could not load message information: '+error.message;
+ }
+});
+
+function closeMessageInfo(){
+ $('messageInfoOverlay').classList.add('hidden');
+}
+$('closeMessageInfo').addEventListener('click',closeMessageInfo);
+$('messageInfoOverlay').addEventListener('click',event=>{
+ if(event.target===$('messageInfoOverlay'))closeMessageInfo();
+});
+
+$('cancelPinMessage').addEventListener('click',()=>{
+ $('pinMessageOverlay').classList.add('hidden');
+});
+
+$('pinMessageOverlay').addEventListener('click',event=>{
+ if(event.target===$('pinMessageOverlay'))$('pinMessageOverlay').classList.add('hidden');
+});
+
+$('pinSelectedMessage').addEventListener('click',()=>{
+ if(!selectedMessage||!activeChat)return;
+ $('messageMoreMenu').classList.add('hidden');
+ $('pinMessageOverlay').classList.remove('hidden');
+});
+
+document.querySelectorAll('[data-pin-duration]').forEach(button=>{
+ button.addEventListener('click',async()=>{
+  if(!selectedMessage||!activeChat)return;
+
+  const chat=activeChat;
+  const message=selectedMessage;
+  const duration=button.dataset.pinDuration;
+  let expiresAt=null;
+
+  if(duration==='24h')expiresAt=new Date(Date.now()+86400000).toISOString();
+  if(duration==='7d')expiresAt=new Date(Date.now()+7*86400000).toISOString();
+
+  button.disabled=true;
+  try{
+   const {error:deleteError}=await chatSupabase.from('message_pins')
+    .delete()
+    .eq('message_id',message.id);
+   if(deleteError)throw deleteError;
+
+   const {error:insertError}=await chatSupabase.from('message_pins').insert({
+    conversation_id:chat.conversationId,
+    message_id:message.id,
+    pinned_by:chat.currentUserId,
+    expires_at:expiresAt
+   });
+   if(insertError)throw insertError;
+
+   $('pinMessageOverlay').classList.add('hidden');
+   clearMessageSelection();
+   await loadDirectMessages(chat.conversationId);
+  }catch(error){
+   alert('Could not pin message: '+error.message);
+  }finally{
+   button.disabled=false;
+  }
+ });
+});
+
+$('unpinMessage').addEventListener('click',async()=>{
+ if(!activeChat||!activePinId)return;
+ try{
+  const {error}=await chatSupabase.from('message_pins')
+   .delete().eq('id',activePinId);
+  if(error)throw error;
+  await loadConversationPin(activeChat.conversationId);
+ }catch(error){
+  alert('Could not unpin message: '+error.message);
+ }
+});
+
+$('openPinnedMessage').addEventListener('click',()=>{
+ if(!activePinnedMessageId)return;
+ const bubble=$('messages').querySelector(
+  '[data-message-id="'+CSS.escape(activePinnedMessageId)+'"]'
+ );
+ if(bubble){
+  bubble.scrollIntoView({behavior:'smooth',block:'center'});
+  bubble.classList.add('selected');
+  setTimeout(()=>bubble.classList.remove('selected'),1200);
+ }
+});
 
 $('deleteForMe').addEventListener('click',async()=>{
  if(!selectedMessage||!activeChat)return;
