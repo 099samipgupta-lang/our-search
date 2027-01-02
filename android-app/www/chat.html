@@ -78,7 +78,13 @@ nav a{position:relative}
  border:2px solid #0a1728;
  pointer-events:none;
 }
-.unread-count{font-weight:800;color:var(--text,#111);}
+.unread-count{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:20px;background:#20c66b;color:#062012;font-size:11px;font-weight:850}
+.chat-person-item{min-height:72px;gap:12px}
+.chat-person-item .details{display:flex;flex-direction:column;gap:5px}
+.chat-person-item .name{font-size:15px}
+.chat-person-item .chat-preview{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:13px}
+.chat-meta{align-self:stretch;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:8px;flex:0 0 auto}
+.chat-time{font-size:11px;color:var(--muted);white-space:nowrap}
 \n</style>
 
 <link rel="stylesheet" href="/theme.css">
@@ -224,12 +230,41 @@ function closeHistory(){
  $('historyBackdrop').classList.add('hidden');
  $('historyDrawer').setAttribute('aria-hidden','true');
 }
+let currentChatUserId=null;
+
+function formatChatTime(value){
+ const date=new Date(value);
+ if(Number.isNaN(date.getTime()))return '';
+ const now=new Date();
+ if(date.toDateString()===now.toDateString())
+  return date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+ const yesterday=new Date(now);
+ yesterday.setDate(now.getDate()-1);
+ if(date.toDateString()===yesterday.toDateString())return 'Yesterday';
+ return date.toLocaleDateString([], {day:'numeric',month:'short'});
+}
+
 function renderPeople(){
  const q=$('search').value.trim().toLowerCase();
  const found=profiles.filter(p=>(p.username+' '+p.display_name).toLowerCase().includes(q));
  $('peopleList').innerHTML=found.length?found.map(p=>{
-  const unread=unreadCounts[String(p.user_id)]||0;
-  return `<button class="item" data-person="${safe(p.user_id)}"><span class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}" alt="">`:safe((p.display_name||p.username||'U')[0].toUpperCase())}</span><span class="details"><span class="name">${safe(p.display_name||p.username)}${unread?` <span class="unread-count">(${unread})</span>`:''}</span><span class="handle">@${safe(p.username)}</span></span><span class="arrow">›</span></button>`;
+  const key=String(p.user_id);
+  const unread=unreadCounts[key]||0;
+  const latest=lastMessages[key];
+  const preview=latest
+   ?(String(latest.sender_id)===String(currentChatUserId)?'You: ':'')+latest.body
+   :'@'+p.username;
+  return `<button class="item chat-person-item" data-person="${safe(p.user_id)}">
+   <span class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}" alt="">`:safe((p.display_name||p.username||'U')[0].toUpperCase())}</span>
+   <span class="details">
+    <span class="name">${safe(p.display_name||p.username)}</span>
+    <span class="handle chat-preview">${safe(preview)}</span>
+   </span>
+   <span class="chat-meta">
+    <span class="chat-time">${latest?formatChatTime(latest.created_at):''}</span>
+    ${unread?`<span class="unread-count">${unread}</span>`:''}
+   </span>
+  </button>`;
  }).join(''):`<div class="empty"><strong>${q?'No people found':'Find your people'}</strong>${q?'Try another name or username.':'Search by username or display name.'}</div>`;
  $('peopleList').querySelectorAll('[data-person]').forEach(b=>b.addEventListener('click',()=>openPerson(b.dataset.person)));
 }
@@ -324,6 +359,7 @@ function openAI(aiId,historyId=null,requestedName='',requestedType=''){
 let directPollTimer=null;
 let unreadPollTimer=null;
 let unreadCounts={};
+let lastMessages={};
 
 async function loadUnreadCounts(){
  if(!chatSupabase)return;
@@ -352,7 +388,7 @@ async function loadUnreadCounts(){
   const readMap=new Map((reads||[]).map(r=>[r.conversation_id,new Date(r.last_read_at).getTime()]));
   const {data:messages,error:messageError}=await chatSupabase
    .from('messages')
-   .select('conversation_id,sender_id,created_at')
+   .select('conversation_id,sender_id,body,created_at')
    .in('conversation_id',ids)
    .order('created_at',{ascending:true});
   if(messageError)throw messageError;
@@ -369,6 +405,11 @@ async function loadUnreadCounts(){
 
    activity[otherKey]=Math.max(activity[otherKey]||0,timestamp);
 
+   if(!latestMessages[otherKey]||
+      timestamp>new Date(latestMessages[otherKey].created_at).getTime()){
+    latestMessages[otherKey]=message;
+   }
+
    if(String(message.sender_id)!==String(user.id)){
     const readAt=readMap.get(message.conversation_id)||0;
     if(timestamp>readAt)counts[otherKey]=(counts[otherKey]||0)+1;
@@ -377,6 +418,8 @@ async function loadUnreadCounts(){
  }
 
  unreadCounts=counts;
+ lastMessages=latestMessages;
+ currentChatUserId=user.id;
  profiles.sort((a,b)=>(activity[String(b.user_id)]||0)-(activity[String(a.user_id)]||0));
 
  const total=Object.values(counts).reduce((sum,n)=>sum+n,0);
