@@ -543,22 +543,20 @@ async function loadDirectMessages(conversationId){
   .eq('user_id',activeChat.currentUserId);
  if(deletionError)throw deletionError;
  const deletedForMe=new Set((deletions||[]).map(item=>String(item.message_id)));
- $('messages').innerHTML=(data||[]).filter(m=>!deletedForMe.has(String(m.id))).map(m=>{
+ $('messages').innerHTML=(data||[]).filter(m=>!deletedForMe.has(String(m.id))&&!m.deleted_for_everyone_at).map(m=>{
   const outgoing=String(m.sender_id)===String(activeChat.currentUserId);
   const time=new Date(m.created_at).toLocaleTimeString([],{
    hour:'numeric',minute:'2-digit'
   });
-  const globallyDeleted=!!m.deleted_for_everyone_at;
   let receipt='';
-  if(outgoing&&!globallyDeleted){
+  if(outgoing){
    const status=m.read_at?'read':m.delivered_at?'delivered':'sent';
    const paths=status==='sent'
     ?'<path d="M2 6.5 5.5 10 14 1.5"/>'
     :'<path d="M1 6.5 4.5 10 12.5 1.5"/><path d="M6 6.5 9.5 10 17.5 1.5"/>';
    receipt=`<svg class="receipt-tick ${status}" viewBox="0 0 19 12" aria-label="${status}" role="img">${paths}</svg>`;
   }
-  const body=globallyDeleted?'This message was deleted':m.body;
-  return `<div class="bubble ${outgoing?'outgoing':'incoming'}${globallyDeleted?' deleted-message':''}" data-message-id="${safe(m.id)}"><div>${safe(body)}</div><div class="bubble-meta"><span>${safe(time)}</span>${receipt}</div></div>`;
+  return `<div class="bubble ${outgoing?'outgoing':'incoming'}" data-message-id="${safe(m.id)}"><div>${safe(m.body)}</div><div class="bubble-meta"><span>${safe(time)}</span>${receipt}</div></div>`;
  }).join('');
  if(selectedMessageId){
   const selected=$('messages').querySelector(`[data-message-id="${CSS.escape(selectedMessageId)}"]`);
