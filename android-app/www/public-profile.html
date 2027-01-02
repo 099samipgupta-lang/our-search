@@ -101,6 +101,9 @@
   <script type="module">
     const $ = id => document.getElementById(id);
     const userId = new URLSearchParams(location.search).get('user_id');
+    let supabaseClient = null;
+    let currentUserId = null;
+    let isFollowing = false;
 
     $('profileBack').addEventListener('click', () => {
       if (history.length > 1) history.back();
@@ -115,6 +118,89 @@
         $('profileAvatar').replaceChildren(img);
       } else {
         $('profileAvatar').textContent = String(name || '?').charAt(0).toUpperCase();
+      }
+    }
+
+    async function loadFollowData() {
+      const {data: authData, error: authError} =
+        await supabaseClient.auth.getUser();
+
+      currentUserId = authError ? null : authData?.user?.id || null;
+
+      const [followersResult, followingResult] = await Promise.all([
+        supabaseClient.from('follows')
+          .select('*', {count: 'exact', head: true})
+          .eq('following_id', userId),
+        supabaseClient.from('follows')
+          .select('*', {count: 'exact', head: true})
+          .eq('follower_id', userId)
+      ]);
+
+      if (followersResult.error) throw followersResult.error;
+      if (followingResult.error) throw followingResult.error;
+
+      $('profileFollowers').textContent = followersResult.count ?? 0;
+      $('profileFollowing').textContent = followingResult.count ?? 0;
+
+      isFollowing = false;
+
+      if (currentUserId && currentUserId !== userId) {
+        const result = await supabaseClient.from('follows')
+          .select('follower_id')
+          .eq('follower_id', currentUserId)
+          .eq('following_id', userId)
+          .maybeSingle();
+
+        if (result.error) throw result.error;
+        isFollowing = !!result.data;
+      }
+
+      $('followButton').textContent = isFollowing ? 'Following' : 'Follow';
+      $('followButton').disabled =
+        !currentUserId || currentUserId === userId;
+
+      $('messageButton').disabled =
+        !currentUserId || currentUserId === userId;
+    }
+
+    async function toggleFollow() {
+      const notice = $('profileNotice');
+
+      if (!currentUserId) {
+        notice.textContent = 'Please sign in to follow this profile.';
+        return;
+      }
+
+      if (currentUserId === userId) return;
+
+      const button = $('followButton');
+      button.disabled = true;
+      notice.textContent = '';
+
+      try {
+        let result;
+
+        if (isFollowing) {
+          result = await supabaseClient.from('follows')
+            .delete()
+            .eq('follower_id', currentUserId)
+            .eq('following_id', userId);
+        } else {
+          result = await supabaseClient.from('follows')
+            .insert({
+              follower_id: currentUserId,
+              following_id: userId
+            });
+        }
+
+        if (result.error) throw result.error;
+
+        await loadFollowData();
+      } catch (error) {
+        console.error('Follow update failed:', error);
+        notice.textContent = error.message || 'Could not update follow status.';
+      } finally {
+        button.disabled = !currentUserId || currentUserId === userId;
       }
     }
 
@@ -194,7 +280,7 @@
       }
 
       const {createClient} = await import('https://esm.sh/@supabase/supabase-js@2');
-      const client = createClient(url[1], key[1], {
+      supabaseClient = createClient(url[1], key[1], {
         auth: {
           storageKey: window.ourSearchAuthStorageKey(),
           persistSession: true,
@@ -203,12 +289,12 @@
         }
       });
 
-      let result = await client.from('profiles')
+      let result = await supabaseClient.from('profiles')
         .select('user_id,username,display_name,avatar_url,bio')
         .eq('user_id', userId).maybeSingle();
 
       if (result.error) {
-        result = await client.from('profiles')
+        result = await supabaseClient.from('profiles')
           .select('user_id,username,display_name,avatar_url')
           .eq('user_id', userId).maybeSingle();
       }
@@ -224,15 +310,14 @@
       $('profileBioName').textContent = person.display_name || '';
       $('profileBio').textContent = person.bio || 'No bio added yet.';
       avatarMarkup(person.avatar_url, name);
+      await loadFollowData();
       await loadAICards();
 
       $('profileLoading').hidden = true;
       $('profileContent').hidden = false;
     }
 
-    $('followButton').addEventListener('click', () => {
-      $('profileNotice').textContent = 'Follow feature is not connected yet.';
-    });
+    $('followButton').addEventListener('click', toggleFollow);
     $('messageButton').addEventListener('click', () => {
       $('profileNotice').textContent = 'Direct messaging is not connected yet.';
     });
