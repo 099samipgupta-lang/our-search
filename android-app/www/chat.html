@@ -61,6 +61,15 @@ h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}
 .bubble.incoming{align-self:flex-start;background:#ffffff;color:#17202a;border:1px solid #e5e7eb;border-radius:16px 16px 16px 4px}
 .bubble.outgoing{align-self:flex-end;background:#25d366;color:#06210f;border:1px solid #20bd5b;border-radius:16px 16px 4px 16px}
 .bubble-meta{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:4px;font-size:10px;line-height:1;color:#286b43}
+.message-selection-bar{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 12px;background:#101d30;border-bottom:1px solid var(--border);min-height:58px}
+.message-selection-bar button{width:42px;height:42px;border:0;border-radius:10px;background:transparent;color:#f4f8ff;display:grid;place-items:center;font-size:21px}
+.message-selection-bar button:active{background:#263b54}
+.message-selection-count{font-size:14px;font-weight:700;min-width:25px}
+.message-selection-actions{display:flex;align-items:center;gap:2px}
+.bubble.selected{background:#a7e7a0!important;color:#103b19!important;border:2px solid #54bd5a!important;box-shadow:0 0 0 3px #54bd5a33}
+.message-delete-menu{display:flex;flex-direction:column;gap:3px;padding:8px 12px;background:#14243a;border-bottom:1px solid var(--border)}
+.message-delete-menu button{text-align:left;padding:11px 14px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:14px}
+.message-delete-menu button:active{background:#263b54}
 .receipt-tick{width:17px;height:12px;display:block;overflow:visible}
 .receipt-tick path{fill:none;stroke:#718096;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .receipt-tick.delivered path{stroke:#718096}
@@ -157,6 +166,20 @@ nav a{position:relative}
     <button class="back" id="back" aria-label="Back to chats">‹</button>
     <div class="avatar" id="convoAvatar">✦</div>
     <div class="details"><div class="name" id="convoName">AI chat</div><div class="handle" id="convoType">OUR SEARCH</div></div>
+  </div>
+  <div id="messageSelectionBar" class="message-selection-bar hidden">
+    <button id="cancelMessageSelection" aria-label="Cancel selection">×</button>
+    <span id="messageSelectionCount" class="message-selection-count">1</span>
+    <div class="message-selection-actions">
+      <button id="deleteSelectedMessage" aria-label="Delete message" title="Delete">▤</button>
+      <button id="copySelectedMessage" aria-label="Copy message" title="Copy">▢</button>
+      <button id="editSelectedMessage" aria-label="Edit message" title="Edit">✎</button>
+      <button id="moreSelectedMessage" aria-label="More options" title="More options">⋮</button>
+    </div>
+  </div>
+  <div id="messageDeleteMenu" class="message-delete-menu hidden">
+    <button id="deleteForMe">Delete for me</button>
+    <button id="deleteForEveryone">Delete for everyone</button>
   </div>
   <div class="convo-messages" id="messages"></div>
   <form class="composer" id="composer">
@@ -366,6 +389,9 @@ function openAI(aiId,historyId=null,requestedName='',requestedType=''){
 }
 let directPollTimer=null;
 let unreadPollTimer=null;
+let selectedMessageId=null;
+let selectedMessage=null;
+let longPressTimer=null;
 let unreadCounts={};
 let lastMessages={};
 
@@ -479,27 +505,40 @@ async function loadDirectMessages(conversationId){
  if(!chatSupabase)return;
  const {data,error}=await chatSupabase
   .from('messages')
-  .select('id,conversation_id,sender_id,body,created_at,delivered_at,read_at')
+  .select('id,conversation_id,sender_id,body,created_at,delivered_at,read_at,deleted_for_everyone_at')
   .eq('conversation_id',conversationId)
   .order('created_at',{ascending:true});
  if(error)throw error;
  if(activeChat?.type!=='person'||activeChat.conversationId!==conversationId)return;
 
- $('messages').innerHTML=(data||[]).map(m=>{
+ const {data:deletions,error:deletionError}=await chatSupabase
+  .from('message_deletions')
+  .select('message_id')
+  .eq('user_id',activeChat.currentUserId);
+ if(deletionError)throw deletionError;
+ const deletedForMe=new Set((deletions||[]).map(item=>String(item.message_id)));
+ $('messages').innerHTML=(data||[]).filter(m=>!deletedForMe.has(String(m.id))).map(m=>{
   const outgoing=String(m.sender_id)===String(activeChat.currentUserId);
   const time=new Date(m.created_at).toLocaleTimeString([],{
    hour:'numeric',minute:'2-digit'
   });
+  const globallyDeleted=!!m.deleted_for_everyone_at;
   let receipt='';
-  if(outgoing){
+  if(outgoing&&!globallyDeleted){
    const status=m.read_at?'read':m.delivered_at?'delivered':'sent';
    const paths=status==='sent'
     ?'<path d="M2 6.5 5.5 10 14 1.5"/>'
     :'<path d="M1 6.5 4.5 10 12.5 1.5"/><path d="M6 6.5 9.5 10 17.5 1.5"/>';
    receipt=`<svg class="receipt-tick ${status}" viewBox="0 0 19 12" aria-label="${status}" role="img">${paths}</svg>`;
   }
-  return `<div class="bubble ${outgoing?'outgoing':'incoming'}" data-message-id="${safe(m.id)}"><div>${safe(m.body)}</div><div class="bubble-meta"><span>${safe(time)}</span>${receipt}</div></div>`;
+  const body=globallyDeleted?'This message was deleted':m.body;
+  return `<div class="bubble ${outgoing?'outgoing':'incoming'}${globallyDeleted?' deleted-message':''}" data-message-id="${safe(m.id)}"><div>${safe(body)}</div><div class="bubble-meta"><span>${safe(time)}</span>${receipt}</div></div>`;
  }).join('');
+ if(selectedMessageId){
+  const selected=$('messages').querySelector(`[data-message-id="${CSS.escape(selectedMessageId)}"]`);
+  if(selected)selected.classList.add('selected');
+  else clearMessageSelection();
+ }
  $('messages').scrollTop=$('messages').scrollHeight;
 
  const incoming=(data||[]).filter(m=>String(m.sender_id)!==String(activeChat.currentUserId));
@@ -590,7 +629,133 @@ function showConversation(items,intro){
  $('messageInput').focus();
  $('messages').scrollTop=$('messages').scrollHeight;
 }
-$('back').addEventListener('click',()=>{stopDirectPolling();$('conversation').classList.add('hidden');activeChat=null;renderCreatorCapabilities();});
+function clearMessageSelection(){
+ selectedMessageId=null;
+ selectedMessage=null;
+ $('messageSelectionBar').classList.add('hidden');
+ $('messageDeleteMenu').classList.add('hidden');
+ $('convoHead')?.classList.remove('hidden');
+ document.querySelector('.convo-head')?.classList.remove('hidden');
+ $('messages').querySelectorAll('.bubble.selected').forEach(el=>el.classList.remove('selected'));
+}
+
+function selectOwnMessage(element){
+ if(activeChat?.type!=='person'||!element)return;
+ const messageId=element.dataset.messageId;
+ if(!messageId)return;
+ const messageElement=element;
+ selectedMessageId=messageId;
+ selectedMessage={
+  id:messageId,
+  body:messageElement.querySelector(':scope > div')?.textContent||''
+ };
+ $('messages').querySelectorAll('.bubble.selected').forEach(el=>el.classList.remove('selected'));
+ messageElement.classList.add('selected');
+ $('convoHead')?.classList.add('hidden');
+ document.querySelector('.convo-head')?.classList.add('hidden');
+ $('messageSelectionBar').classList.remove('hidden');
+ $('messageSelectionCount').textContent='1';
+ $('messageDeleteMenu').classList.add('hidden');
+}
+
+$('messages').addEventListener('pointerdown',event=>{
+ const bubble=event.target.closest('.bubble.outgoing[data-message-id]');
+ if(!bubble||bubble.classList.contains('deleted-message'))return;
+ clearTimeout(longPressTimer);
+ longPressTimer=setTimeout(()=>selectOwnMessage(bubble),500);
+});
+['pointerup','pointercancel','pointerleave'].forEach(name=>{
+ $('messages').addEventListener(name,()=>clearTimeout(longPressTimer));
+});
+$('messages').addEventListener('contextmenu',event=>{
+ const bubble=event.target.closest('.bubble.outgoing[data-message-id]');
+ if(!bubble||bubble.classList.contains('deleted-message'))return;
+ event.preventDefault();
+ clearTimeout(longPressTimer);
+ selectOwnMessage(bubble);
+});
+
+$('cancelMessageSelection').addEventListener('click',clearMessageSelection);
+
+async function copySelectedMessage(){
+ if(!selectedMessage)return;
+ try{
+  await navigator.clipboard.writeText(selectedMessage.body);
+ }catch(error){
+  const area=document.createElement('textarea');
+  area.value=selectedMessage.body;
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand('copy');
+  area.remove();
+ }
+ clearMessageSelection();
+}
+
+$('copySelectedMessage').addEventListener('click',copySelectedMessage);
+
+$('editSelectedMessage').addEventListener('click',async()=>{
+ if(!selectedMessage||!activeChat||activeChat.type!=='person')return;
+ const edited=prompt('Edit message',selectedMessage.body);
+ if(edited===null)return;
+ const body=edited.trim();
+ if(!body){alert('Message cannot be empty.');return;}
+ if(body.length>5000){alert('Message is too long.');return;}
+ try{
+  const {error}=await chatSupabase.from('messages')
+   .update({body})
+   .eq('id',selectedMessage.id)
+   .eq('sender_id',activeChat.currentUserId);
+  if(error)throw error;
+  const conversationId=activeChat.conversationId;
+  clearMessageSelection();
+  await loadDirectMessages(conversationId);
+ }catch(error){
+  alert('Could not edit message: '+error.message);
+ }
+});
+
+function showMessageDeleteOptions(){
+ if(!selectedMessage)return;
+ $('messageDeleteMenu').classList.toggle('hidden');
+}
+$('deleteSelectedMessage').addEventListener('click',showMessageDeleteOptions);
+$('moreSelectedMessage').addEventListener('click',showMessageDeleteOptions);
+
+$('deleteForMe').addEventListener('click',async()=>{
+ if(!selectedMessage||!activeChat)return;
+ try{
+  const {error}=await chatSupabase.from('message_deletions').insert({
+   message_id:selectedMessage.id,
+   user_id:activeChat.currentUserId
+  });
+  if(error)throw error;
+  const conversationId=activeChat.conversationId;
+  clearMessageSelection();
+  await loadDirectMessages(conversationId);
+ }catch(error){
+  alert('Could not delete message for you: '+error.message);
+ }
+});
+
+$('deleteForEveryone').addEventListener('click',async()=>{
+ if(!selectedMessage||!activeChat)return;
+ if(!confirm('Delete this message for everyone?'))return;
+ try{
+  const {error}=await chatSupabase.from('messages')
+   .update({deleted_for_everyone_at:new Date().toISOString()})
+   .eq('id',selectedMessage.id)
+   .eq('sender_id',activeChat.currentUserId);
+  if(error)throw error;
+  const conversationId=activeChat.conversationId;
+  clearMessageSelection();
+  await loadDirectMessages(conversationId);
+ }catch(error){
+  alert('Could not delete message for everyone: '+error.message);
+ }
+});
+
+$('back').addEventListener('click',()=>{clearMessageSelection();stopDirectPolling();$('conversation').classList.add('hidden');activeChat=null;renderCreatorCapabilities();});
 $('peopleTab').addEventListener('click',()=>setTab('people'));
 $('aiTab').addEventListener('click',()=>setTab('ai'));
 $('search').addEventListener('input',()=>activeTab==='people'?renderPeople():renderAI());
