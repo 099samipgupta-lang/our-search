@@ -58,6 +58,9 @@ h1{font-size:30px;letter-spacing:-1px;margin:0 0 5px}
 .back{border:0;background:transparent;font-size:27px;padding:4px 8px}
 .convo-messages{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
 .bubble{align-self:flex-start;max-width:85%;background:var(--panel);border:1px solid var(--border);border-radius:16px 16px 16px 4px;padding:13px;line-height:1.5}
+.bubble.incoming{align-self:flex-start;background:#ffffff;color:#17202a;border:1px solid #e5e7eb;border-radius:16px 16px 16px 4px}
+.bubble.outgoing{align-self:flex-end;background:#25d366;color:#06210f;border:1px solid #20bd5b;border-radius:16px 16px 4px 16px}
+
 .composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .composer input{min-width:0;flex:1;border-radius:24px;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:12px 15px}
 .send{border:0;border-radius:50%;width:46px;background:var(--cyan);color:#07111f;font-weight:900;font-size:19px}
@@ -466,9 +469,10 @@ async function loadDirectMessages(conversationId){
   .order('created_at',{ascending:true});
  if(error)throw error;
  if(activeChat?.type!=='person'||activeChat.conversationId!==conversationId)return;
- $('messages').innerHTML=(data||[]).map(m=>
-  `<div class="bubble" data-message-id="${safe(m.id)}">${safe(m.body)}</div>`
- ).join('');
+ $('messages').innerHTML=(data||[]).map(m=>{
+  const outgoing=String(m.sender_id)===String(activeChat.currentUserId);
+  return `<div class="bubble ${outgoing?'outgoing':'incoming'}" data-message-id="${safe(m.id)}">${safe(m.body)}</div>`;
+ }).join('');
  $('messages').scrollTop=$('messages').scrollHeight;
 
  const incoming=(data||[]).filter(m=>String(m.sender_id)!==String(activeChat.currentUserId));
